@@ -57,6 +57,18 @@
       },
       "versions": [
         {
+          "version": "0.79.1",
+          "publishTimestamp": 1796638167,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Dzy-HW-XD/dsh-sci-sideband",
+            "commit": "483e9e85df41a9b0bb7976c39b2a3ee91c6be16d"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.1 <0.3.0-0"
+          }
+        },
+        {
           "version": "0.79.0",
           "publishTimestamp": 1796636096,
           "source": {
