@@ -1,15 +1,27 @@
 {
   "policy": "One primary writing skill; other skills are scoped supplements. Similar writing rules are merged in this order and loaded once.",
-  "primary": "research-writing-zlanqing",
+  "primary": "academic-review-writing",
   "skills": [
     {
-      "id": "research-writing-zlanqing",
-      "role": "primary-writing",
+      "id": "academic-review-writing",
+      "role": "review-architecture",
       "priority": 1,
       "enabled": true,
       "overlaps": [
-        "k-dense-scientific-writing",
+        "research-writing-zlanqing",
         "scientific-synthesis"
+      ],
+      "reason": "Survey architecture: core question, taxonomy, historical evolution, critical comparison, evidence chain, research agenda."
+    },
+    {
+      "id": "research-writing-zlanqing",
+      "role": "primary-writing",
+      "priority": 2,
+      "enabled": true,
+      "overlaps": [
+        "k-dense-scientific-writing",
+        "scientific-synthesis",
+        "academic-review-writing"
       ],
       "reason": "Chinese-first paper/section drafting, argument planning, revision, rebuttal prose."
     },
@@ -48,6 +60,14 @@
       "enabled": true,
       "overlaps": [],
       "reason": "Research Future-style LaTeX structure and figure placement."
+    },
+    {
+      "id": "academic-polish",
+      "role": "language-polish",
+      "priority": 2,
+      "enabled": true,
+      "overlaps": ["research-writing-zlanqing", "academic-humanizer"],
+      "reason": "Sentence-level Chinese academic flow; removes stiff nominalizations and template openings without changing claims."
     },
     {
       "id": "academic-humanizer",

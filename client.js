@@ -67,6 +67,17 @@ window.__ModuleLoader__.load({
       'tabs.skills': '技能管理',
       'tabs.settings': '设置',
       'settings.channels': '文献源管理',
+      'settings.model': '模型设置',
+      'settings.modelHint': '选择插件用于检索分析、写作和评审的默认模型；留空则跟随 DSH 当前默认模型。',
+      'settings.globalHint': '这些是插件的全局设置，不再属于某一个科研项目。',
+      'settings.provider': '模型提供方',
+      'settings.modelName': '模型',
+      'settings.reasoning': '推理档位',
+      'settings.modelAuto': '跟随默认',
+      'settings.modelActive': '当前生效',
+      'settings.modelUnavailable': '模型不可用；保存前请检查提供方配置。',
+      'settings.loading': '加载全局设置…',
+      'settings.saved': '全局设置已保存。',
       'settings.diagram': 'Subagent 调用逻辑',
       'settings.diagramHint': 'Router 调度各阶段的插件内调用，不是独立进程。',
       'diagram.router': '定时 / 手动触发',
@@ -74,14 +85,14 @@ window.__ModuleLoader__.load({
       'diagram.analysis': '全文分析 / 卡片',
       'diagram.evidence': '分类合并 / 图卡审核',
       'diagram.writer': '综述 + LaTeX',
-      'diagram.writerViewer': 'Writer-Viewer ×4（独立评审 writer 稿件）',
+      'diagram.writerViewer': 'Reviewer ×3（技术严谨 / 创新探索 / 表达复现）',
       'diagram.reviewer': '顶会评分 / 建议',
       'diagram.arbitration': '票数 + 分数 + 无进展检测',
-      'diagram.synthesis': '整理 4 份评审 / 关联上轮建议',
+      'diagram.synthesis': '整理三份独立评审 / 关联上轮建议',
       'diagram.loopLogic': 'Loop 逻辑',
       'diagram.loopDone': '保存并结束；可下载 LaTeX/PDF',
       'diagram.loopRevise': '同一 report ID 重写；Handling Reviewer 先整理并带上前轮台账',
-      'diagram.loopTie': '四位 Writer-Viewer 重新评分，最多 3 次',
+      'diagram.loopTie': '三位 Reviewer 独立评分；任一硬门槛未过则进入修订',
       'diagram.loopLimit': '16 轮仍未 accept → needs_human，停止自动循环',
       'settings.channelsHint': '选择用于自动发现与分析的开放文献源。',
       'settings.automation': '自动化',
@@ -91,7 +102,8 @@ window.__ModuleLoader__.load({
       'settings.skills': '技能管理',
       'settings.skillsHint': '查看写作/审稿技能的版本、来源与上游更新。',
       'settings.title': '设置',
-      'settings.hint': '文献源、自动化与科研技能的集中配置。',
+      'settings.hint': '全局模型、文献源、自动化与科研技能的集中配置。',
+      'settings.syncHint': '保存会同步更新现有 {n} 个项目的来源与自动扫描设置。',
       'settings.scanHours': '扫描间隔',
       'settings.save': '保存设置',
       'settings.saving': '保存中…',
@@ -180,10 +192,11 @@ window.__ModuleLoader__.load({
       'topics.question': '待回答',
       'topics.deleteHint': '删除这个题目？',
       'sources.hint': '无需先拆题目。给出研究兴趣/目的后，可直接从默认开放源检索相关论文并加入科研内容，随后后台分析；也可以手动贴 URL/DOI 或粘贴原文。',
+      'sources.validation': '请至少填写 URL、DOI 或粘贴正文其中一项。',
       'pipeline.run': '运行完整研究流程',
       'pipeline.running': '研究流程运行中…',
       'pipeline.status': '流程状态',
-      'sources.discoverHint': '默认检索 arXiv、OpenAlex、Crossref、Europe PMC、DOAJ、Semantic Scholar，每源最多取 20 条候选，不按固定条数截断；只有与目的/检索短语相似度达到阈值的记录才会加入。开放获取内容会抓取全文；付费墙期刊只取元数据/摘要，全文取决于是否开放。',
+      'sources.discoverHint': '从所选开放源检索，每源最多取所选深度（20/50/100）条候选；只有与目的/检索短语相似度达到阈值的记录才加入。开放获取抓全文；付费墙只取元数据/摘要。',
       'sources.discover': '从默认源发现并分析',
       'sources.discoverShort': '发现',
       'sources.discovering': '正在检索默认开放源…',
@@ -281,9 +294,11 @@ window.__ModuleLoader__.load({
       'reports.timeline': '发展时间轴',
       'reports.suggestions': '建议',
       'reports.latex': '下载 LaTeX',
-      'reports.reviewProcess': '四审仲裁过程',
+      'reports.runStatus': '当前运行状态',
+      'reports.currentVersion': '当前展示稿 · 第 {n} 版（以下为该版本对应的评审）',
+      'reports.reviewProcess': '三审过程',
       'reports.generation': '生成过程',
-      'reports.threshold': '判定：accept = overall ≥ 8 且每个维度 ≥ 7；rebuttal = 其余；reject = overall < 6 或任一维度 < 4',
+      'reports.threshold': '判定：三个 Reviewer 的六个维度全部 ≥ 7，且三人的 Overall 全部 ≥ 8，且无根本性 reject 才 accept；否则 rebuttal；原则性缺陷才 reject。',
       'reports.handlingReview': 'Handling Reviewer 整理',
       'reports.planCarried': 'Carried over',
       'reports.planNew': 'New',
@@ -296,23 +311,35 @@ window.__ModuleLoader__.load({
       'reports.dim.latex': 'LaTeX/图表',
       'reports.stage': '阶段',
       'reports.stage.writer': 'writer 写作',
-      'reports.stage.reviewers': '四位 reviewer 评审',
+      'reports.stage.reviewers': '三位 reviewer 评审',
       'reports.stage.reviewer-1': 'Reviewer 1 评审',
       'reports.stage.reviewer-2': 'Reviewer 2 评审',
       'reports.stage.reviewer-3': 'Reviewer 3 评审',
-      'reports.stage.reviewer-4': 'Reviewer 4 评审',
       'reports.stage.revision': 'Reviewer 1 整合意见，writer 修改',
       'reports.stage.final-reviewer-1': '终审 Reviewer 1',
       'reports.stage.final-reviewer-2': '终审 Reviewer 2',
       'reports.stage.final-reviewer-3': '终审 Reviewer 3',
-      'reports.stage.final-reviewer-4': '终审 Reviewer 4',
       'reports.stage.done': '完成',
       'reports.pdf': '下载 PDF',
+      'reports.repair': '修复格式',
+      'reports.qaOk': '格式 QA 通过',
+      'reports.qaBlocked': '格式 QA 阻断',
+      'reports.evidenceBlocked': '证据不足，暂不生成综述。',
+      'reports.recheckEvidence': '补充后重新检查',
       'reports.meta': '{sources} 条内容 · {points} 条证据 · {mode}',
       'reports.sourceCount': '{n} 条内容',
       'reports.dataCount': '{n} 条证据',
       'reports.mode.model': '模型撰写',
       'reports.mode.fallback': '证据拼装',
+      'reports.modelUnavailable': '证据拼装稿 · 模型不可用',
+      'reports.modelUnavailableHint': '这份稿件由证据表确定性拼装，没有经过模型撰写，也没有进入 Self-Review 与三审；下面的分数、accept/reject 结论对它不适用。可点「修复格式」整理排版，或配置可用的模型后重新生成。',
+      'reports.modelUnavailableList': '模型不可用',
+      'reports.notReviewed': '未评审',
+      'reports.reviewerUnavailable': '评审不可用',
+      'reports.reviewerUnavailableRow': '评审不可用 · {reason}',
+      'reports.reviewerUnavailableBanner': '评审模型不可用，未对论文作出评价。请检查模型设置后重试。',
+      'reports.reviewerUnavailableRegenerate': '重新生成',
+      'reports.reviewerUnavailableList': '评审模型不可用：{list}',
       'reports.selectHint': '点击一份综述查看全文。',
       'reports.deleteHint': '删除这份综述？',
       'reports.downloadName': '科研综述',
@@ -416,6 +443,17 @@ window.__ModuleLoader__.load({
       'tabs.skills': 'Skills',
       'tabs.settings': 'Settings',
       'settings.channels': 'Literature sources',
+      'settings.model': 'Model settings',
+      'settings.modelHint': 'Choose the default provider/model for discovery, analysis, writing, and review. Leave blank to use the DSH default.',
+      'settings.globalHint': 'These are plugin-global settings, not project-specific settings.',
+      'settings.provider': 'Provider',
+      'settings.modelName': 'Model',
+      'settings.reasoning': 'Reasoning effort',
+      'settings.modelAuto': 'Use default',
+      'settings.modelActive': 'Active',
+      'settings.modelUnavailable': 'Model unavailable; check provider configuration before saving.',
+      'settings.loading': 'Loading global settings…',
+      'settings.saved': 'Global settings saved.',
       'settings.diagram': 'Subagent call flow',
       'settings.diagramHint': 'Router orchestrates in-plugin stages; these are not separate processes.',
       'diagram.router': 'timer / manual trigger',
@@ -423,14 +461,14 @@ window.__ModuleLoader__.load({
       'diagram.analysis': 'full-text analysis / cards',
       'diagram.evidence': 'merge cards / review figures',
       'diagram.writer': 'review + LaTeX',
-      'diagram.writerViewer': 'Writer-Viewer ×4 (independent writer review)',
+      'diagram.writerViewer': 'Reviewer ×3 (rigor / innovation / presentation)',
       'diagram.reviewer': 'conference score / advice',
       'diagram.arbitration': 'votes + score + stall detection',
-      'diagram.synthesis': 'merge 4 reviews / carry prior advice',
+      'diagram.synthesis': 'merge three independent reviews / carry prior advice',
       'diagram.loopLogic': 'Loop logic',
       'diagram.loopDone': 'save and finish; LaTeX/PDF available',
       'diagram.loopRevise': 'rewrite the same report ID; Handling Reviewer consolidates first',
-      'diagram.loopTie': 're-run all four Writer-Viewers, up to 3 times',
+      'diagram.loopTie': 'three independent reviewers; any unmet hard gate triggers revision',
       'diagram.loopLimit': '16 rounds without accept → needs_human; stop automatic loop',
       'settings.channelsHint': 'Choose the open sources used for automatic discovery and analysis.',
       'settings.automation': 'Automation',
@@ -440,7 +478,8 @@ window.__ModuleLoader__.load({
       'settings.skills': 'Skills',
       'settings.skillsHint': 'Versions, sources, and upstream updates for writing/review skills.',
       'settings.title': 'Settings',
-      'settings.hint': 'Central configuration for sources, automation, and research skills.',
+      'settings.hint': 'Global model, sources, automation, and research skills configuration.',
+      'settings.syncHint': 'Saving synchronizes source and auto-scan settings for {n} existing projects.',
       'settings.scanHours': 'Scan interval',
       'settings.save': 'Save settings',
       'settings.saving': 'Saving…',
@@ -630,9 +669,11 @@ window.__ModuleLoader__.load({
       'reports.timeline': 'Timeline',
       'reports.suggestions': 'Suggestions',
       'reports.latex': 'Download LaTeX',
-      'reports.reviewProcess': 'Four-reviewer arbitration',
+      'reports.runStatus': 'Run status',
+      'reports.currentVersion': 'Displayed draft · revision {n} (reviews below belong to this revision)',
+      'reports.reviewProcess': 'Three-reviewer process',
       'reports.generation': 'Generation process',
-      'reports.threshold': 'Decision: accept = overall ≥ 8 and every dimension ≥ 7; rebuttal = otherwise; reject = overall < 6 or any dimension < 4',
+      'reports.threshold': 'Decision: all three reviewers must give every dimension ≥ 7 and overall ≥ 8; otherwise rebuttal; reject only for a fundamental defect.',
       'reports.handlingReview': 'Handling Reviewer synthesis',
       'reports.planCarried': 'Carried over',
       'reports.planNew': 'New',
@@ -645,23 +686,36 @@ window.__ModuleLoader__.load({
       'reports.dim.latex': 'LaTeX/figures',
       'reports.stage': 'Stage',
       'reports.stage.writer': 'Writer drafting',
-      'reports.stage.reviewers': 'Four reviewers',
+      'reports.stage.reviewers': 'Three reviewers',
       'reports.stage.reviewer-1': 'Reviewer 1',
       'reports.stage.reviewer-2': 'Reviewer 2',
       'reports.stage.reviewer-3': 'Reviewer 3',
-      'reports.stage.reviewer-4': 'Reviewer 4',
       'reports.stage.revision': 'Reviewer 1 integrates feedback; writer revises',
       'reports.stage.final-reviewer-1': 'Final reviewer 1',
       'reports.stage.final-reviewer-2': 'Final reviewer 2',
       'reports.stage.final-reviewer-3': 'Final reviewer 3',
-      'reports.stage.final-reviewer-4': 'Final reviewer 4',
       'reports.stage.done': 'Done',
       'reports.pdf': 'Download PDF',
+      'reports.repair': 'Repair format',
+      'reports.repairing': 'Repairing format…',
+      'reports.qaOk': 'Format QA passed',
+      'reports.qaBlocked': 'Format QA blocked',
+      'reports.evidenceBlocked': 'Evidence is insufficient; no review will be generated.',
+      'reports.recheckEvidence': 'Re-check after enrichment',
       'reports.meta': '{sources} sources · {points} evidence rows · {mode}',
       'reports.sourceCount': '{n} sources',
       'reports.dataCount': '{n} evidence rows',
       'reports.mode.model': 'model-written',
       'reports.mode.fallback': 'evidence assembly',
+      'reports.modelUnavailable': 'Evidence assembly · model unavailable',
+      'reports.modelUnavailableHint': 'This draft was deterministically assembled from the evidence table. No model wrote it, and it never entered self-review or the three-reviewer gate, so the scores and accept/reject verdicts do not apply. Use "Repair format" to tidy the layout, or configure a working model and generate again.',
+      'reports.modelUnavailableList': 'Model unavailable',
+      'reports.notReviewed': 'Not reviewed',
+      'reports.reviewerUnavailable': 'Reviewer unavailable',
+      'reports.reviewerUnavailableRow': 'Reviewer unavailable · {reason}',
+      'reports.reviewerUnavailableBanner': 'The review model was unavailable, so the paper was not assessed. Check the model settings and try again.',
+      'reports.reviewerUnavailableRegenerate': 'Regenerate',
+      'reports.reviewerUnavailableList': 'Review model unavailable: {list}',
       'reports.selectHint': 'Select a review to read it.',
       'reports.deleteHint': 'Delete this review?',
       'reports.downloadName': 'research-review',
@@ -958,7 +1012,7 @@ window.__ModuleLoader__.load({
 @media (max-width:720px){.rw-agentinspector__grid{grid-template-columns:1fr}}
 .rw-flow__node.is-router{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-layer-1))}
 .rw-flow__node.is-writer{border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 35%,var(--dsw-alias-border-l1))}
-.rw-flow__node.is-evidence{border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary) 35%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-state-warning-primary) 6%,var(--dsw-alias-bg-layer-1))}
+.rw-flow__node.is-evidence{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 35%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 6%,var(--dsw-alias-bg-layer-1))}
 .rw-flow__node.is-arb{border-style:dashed}
 .rw-flow__row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .rw-flow__row--reviewers .rw-flow__node{min-width:96px}
@@ -1036,6 +1090,7 @@ window.__ModuleLoader__.load({
   .rw-grid,.rw-grid--3{grid-template-columns:1fr}
   .rw-head{padding:12px 16px}
 }
+@media (prefers-reduced-motion:reduce){.rw-root *{animation:none!important;transition:none!important;transform:none!important}}
 @media (max-width:820px){
   .rw-body{flex-direction:column}
   .rw-rail{width:auto;flex:0 0 auto;max-height:190px;border-right:0;border-bottom:1px solid var(--dsw-alias-border-l1)}
@@ -1109,6 +1164,54 @@ window.__ModuleLoader__.load({
       return mode;
     }
 
+    /**
+     * True when a report is a deterministic evidence-assembly draft rather than a
+     * model-written manuscript. Such a draft was never reviewed, so its review
+     * panel and any accept/reject verdict must not be presented as a judgement.
+     */
+    function isReportModelUnavailable(report) {
+      if (!report) return false;
+      if (report.mode === 'fallback') return true;
+      return Boolean(report.reviewPanel && report.reviewPanel.modelUnavailable);
+    }
+
+    /**
+     * True when the review model never answered for at least one reviewer (F9).
+     * That is a provider failure, not a judgement of the paper, so the UI must
+     * not render it as `overall 0` with six zeroed dimensions.
+     */
+    function isReviewUnavailable(review) {
+      if (!review) return false;
+      return review.decision === 'abstain' || Boolean(review.reviewerError);
+    }
+
+    function reviewerUnavailableOf(panel) {
+      const rows = panel && Array.isArray(panel.reviewerUnavailable) ? panel.reviewerUnavailable : [];
+      return rows.map((value) => Number(value)).filter((value) => Number.isInteger(value));
+    }
+
+    /** `avg` must ignore abstentions; counting an unavailable reviewer as 0 is a lie. */
+    function roundAverage(reviews, arbitration) {
+      const rows = (Array.isArray(reviews) ? reviews : []).filter((review) => !isReviewUnavailable(review));
+      if (!rows.length) return {};
+      const average = {};
+      for (const key of ['review', 'figures', 'exploration', 'feasibility', 'writing', 'latex', 'overall']) {
+        const values = rows
+          .map((review) => Number(review.scores && review.scores[key]))
+          .filter((value) => Number.isFinite(value) && value > 0);
+        average[key] = values.length ? Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(1)) : '—';
+      }
+      void arbitration;
+      return average;
+    }
+
+    function reportDecisionOf(report) {
+      if (!report) return '';
+      const panel = report.reviewPanel || {};
+      const generation = report.generation || {};
+      return panel.finalDecision || panel.decision || generation.decision || (generation.arbitration && generation.arbitration.decision) || '';
+    }
+
     /* ---------------------------------------------------------------- icons */
 
     function Icon({ name, size = 16 }) {
@@ -1128,6 +1231,7 @@ window.__ModuleLoader__.load({
         search: ['M7 2a5 5 0 1 0 0 10A5 5 0 0 0 7 2Z', 'M10.5 10.5L14 14'],
         flask: ['M6 2h4', 'M6.5 2v4.2L3.6 12a1.4 1.4 0 0 0 1.2 2h6.4a1.4 1.4 0 0 0 1.2-2L9.5 6.2V2', 'M5 10h6'],
         chevronRight: ['M6 4l4 4-4 4'],
+        settings: ['M8 2.5l.6 2.1 2.1.6 1.6-1.5 1.4 1.4-1.5 1.6.6 2.1 2.1.6v2l-2.1.6-.6 2.1 1.5 1.6-1.4 1.4-1.6-1.5-2.1.6-.6 2.1h-2l-.6-2.1-2.1-.6-1.6 1.5-1.4-1.4 1.5-1.6-.6-2.1-2.1-.6v-2l2.1-.6.6-2.1L4.2 5l1.4-1.4 1.6 1.5 2.1-.6.6-2.1h2Z', 'M8 6.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z'],
         alert: ['M8 2l6 11H2L8 2Z', 'M8 6v3M8 11v.5'],
       };
       const data = paths[name] || paths.doc;
@@ -1331,6 +1435,8 @@ window.__ModuleLoader__.load({
                 'aria-valuemin': 0,
                 'aria-valuemax': total,
                 'aria-valuenow': done,
+                'aria-label': t('job.progress', { done, total }),
+                'aria-valuetext': `${percent}%`,
               },
               h('i', { style: { width: `${percent}%` } }),
             )
@@ -1426,7 +1532,7 @@ window.__ModuleLoader__.load({
           ? h(
               'label',
               { className: 'rw-row', style: { cursor: 'pointer', marginTop: 2 } },
-              h('input', { type: 'checkbox', checked: autoDiscover, onChange: (e) => setAutoDiscover(e.target.checked) }),
+              h('input', { type: 'checkbox', role: 'switch', 'aria-checked': autoDiscover, checked: autoDiscover, onChange: (e) => setAutoDiscover(e.target.checked) }),
               h('span', { className: 'rw-sub' }, t('sources.autoDiscover')),
             )
           : null,
@@ -1463,8 +1569,12 @@ window.__ModuleLoader__.load({
       const pollFailures = useRef(0);
 
       const refresh = useCallback(async () => {
-        const next = await call('state.get');
+        const [next, model] = await Promise.all([
+          call('state.get'),
+          call('llm.status').catch((failure) => ({ available: false, reason: messageOf(failure) })),
+        ]);
         setSnap(next);
+        setLlmStatus(model);
         setTaskId((current) => {
           if (current && next.tasks.some((task) => task.id === current)) return current;
           return next.tasks[0] ? next.tasks[0].id : null;
@@ -1473,7 +1583,10 @@ window.__ModuleLoader__.load({
       }, [call]);
 
       const load = useCallback(async () => {
-        setLoading(true);
+        // Retain the current project/form while refreshing. A reload is a data
+        // update, not a remount: a full-page loading screen hides long tasks and
+        // otherwise appears to discard an in-progress edit.
+        if (!snap) setLoading(true);
         setError('');
         try {
           await refresh();
@@ -1482,22 +1595,15 @@ window.__ModuleLoader__.load({
         } finally {
           setLoading(false);
         }
-      }, [refresh]);
+      }, [refresh, snap]);
 
       useEffect(() => {
         void load();
       }, [load]);
 
       useEffect(() => {
-        let alive = true;
-        call('llm.status')
-          .then((value) => {
-            if (alive) setLlmStatus(value);
-          })
-          .catch(() => {});
-        return () => {
-          alive = false;
-        };
+        // `refresh()` also queries this route; do not issue a duplicate lookup
+        // that could leave an older model response in the header.
       }, [call]);
 
       const task = snap && taskId ? snap.tasks.find((row) => row.id === taskId) || null : null;
@@ -1601,7 +1707,7 @@ window.__ModuleLoader__.load({
         });
       }, [call, run, task, t]);
 
-      if (loading) {
+      if (loading && !snap) {
         return h(
           'div',
           { className: 'rw-root' },
@@ -1627,13 +1733,21 @@ window.__ModuleLoader__.load({
       }
 
       const modelInfo = llmStatus || snap.llm || null;
+      const refreshModel = useCallback(async () => {
+        try {
+          setLlmStatus(await call('llm.status'));
+        } catch (failure) {
+          setLlmStatus({ available: false, reason: messageOf(failure) });
+        }
+      }, [call]);
       const tabs = [
         ['overview', 'tabs.overview', null],
         ['sources', 'tabs.sources', task ? task.counts.sources : 0],
-        ['reports', 'reports.generate', task ? task.counts.reports : 0],
-        ['settings', 'tabs.settings', null],
+        ['experiments', 'tabs.experiments', task ? task.counts.suggestions : 0],
+        ['knowledge', 'tabs.knowledge', task ? task.counts.cards : 0],
+        ['reports', 'tabs.reports', task ? task.counts.reports : 0],
       ];
-      const activeTab = tabs.some(([id]) => id === tab) ? tab : 'overview';
+      const activeTab = tab === 'settings' ? 'settings' : tabs.some(([id]) => id === tab) ? tab : 'overview';
 
       return h(
         'div',
@@ -1662,6 +1776,16 @@ window.__ModuleLoader__.load({
                 : modelInfo && modelInfo.reason
                   ? t('panel.modelUnavailable')
                   : t('panel.modelUnknown'),
+            ),
+            h(
+              Btn,
+              {
+                size: 'small',
+                variant: activeTab === 'settings' ? 'primary' : 'ghost',
+                onClick: () => setTab('settings'),
+              },
+              h(Icon, { name: 'settings', size: 14 }),
+              t('tabs.settings'),
             ),
             h(
               Btn,
@@ -1710,7 +1834,11 @@ window.__ModuleLoader__.load({
                         key: row.id,
                         type: 'button',
                         className: cls('rw-task', row.id === taskId && 'is-active'),
-                        onClick: () => setTaskId(row.id),
+                        'aria-current': row.id === taskId ? 'page' : undefined,
+                        onClick: () => {
+                          setTaskId(row.id);
+                          setTab('overview');
+                        },
                       },
                       h(
                         'span',
@@ -1743,7 +1871,9 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'rw-main' },
-            task
+            activeTab === 'settings'
+              ? h(SettingsView, { call, run, t, onSaved: refreshModel })
+              : task
               ? [
                   h(
                     'div',
@@ -1786,8 +1916,20 @@ window.__ModuleLoader__.load({
                           role: 'tab',
                           id: `rw-tab-${id}`,
                           'aria-controls': `rw-panel-${id}`,
-                          'aria-selected': tab === id,
-                          className: cls('rw-tab', tab === id && 'is-active'),
+                          'aria-selected': activeTab === id,
+                          tabIndex: activeTab === id ? 0 : -1,
+                          onKeyDown: (event) => {
+                            const index = tabs.findIndex(([value]) => value === id);
+                            const forward = event.key === 'ArrowRight';
+                            const backward = event.key === 'ArrowLeft';
+                            const target = forward || backward || event.key === 'Home' || event.key === 'End';
+                            if (!target) return;
+                            event.preventDefault();
+                            const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (forward ? 1 : -1) + tabs.length) % tabs.length;
+                            setTab(tabs[next][0]);
+                            event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[next]?.focus();
+                          },
+                          className: cls('rw-tab', activeTab === id && 'is-active'),
                           onClick: () => setTab(id),
                         },
                         t(label),
@@ -1811,11 +1953,11 @@ window.__ModuleLoader__.load({
                         })
                       : activeTab === 'sources'
                         ? h(SourcesView, { key: task.id, task, snap, job, call, run, attempt, t })
-                      : activeTab === 'sources'
-                        ? h(SourcesView, { key: task.id, task, snap, job, call, run, attempt, t })
-                        : activeTab === 'settings'
-                          ? h(SettingsView, { key: task.id, task, call, run, t })
-                          : h(ReportsView, { key: task.id, task, snap, call, run, t }),
+                        : activeTab === 'experiments'
+                          ? h(ExperimentsView, { key: task.id, task, snap, call, run, t })
+                          : activeTab === 'knowledge'
+                            ? h(KnowledgeView, { key: task.id, task, snap, t })
+                            : h(ReportsView, { key: task.id, task, snap, call, run, t }),
                   ),
                 ]
               : h(
@@ -2105,7 +2247,7 @@ window.__ModuleLoader__.load({
 
       const submit = async (explore) => {
         if (!url.trim() && !doi.trim() && !rawText.trim()) {
-          setError(t('sources.hint'));
+          setError(t('sources.validation'));
           return;
         }
         setSaving(true);
@@ -2250,11 +2392,20 @@ window.__ModuleLoader__.load({
           );
           if (result && Array.isArray(result.channels) && result.channels.length) setChannels(result.channels);
           if (result) {
-            setDiscoverNote(
-              result.added
-                ? t('sources.discoverySummary', { added: result.added, skipped: result.skipped || 0, errors: result.errors || 0 })
-                : t('sources.discoveryEmpty'),
-            );
+            const failures = Array.isArray(result.errors) ? result.errors : [];
+            const detail = failures.map((row) => typeof row === 'string' ? row : `${row.channel || '源'}: ${row.message || ''}`).join('；');
+            if (!result.added && failures.length) {
+              setDiscoverNote(failures.length === channels.length
+                ? t('sources.allFailed', { detail })
+                : t('sources.partialEmpty', { n: failures.length, detail }));
+            } else {
+              setDiscoverNote(t('sources.discoverySummary', {
+                added: result.added || 0,
+                skipped: result.skipped || 0,
+                errors: failures.length,
+              }));
+              if (detail) setDiscoverError(detail);
+            }
           }
         } catch (failure) {
           setDiscoverError(messageOf(failure));
@@ -2311,6 +2462,36 @@ window.__ModuleLoader__.load({
             discovering ? t('sources.discovering') : t('sources.discoverShort'),
           ),
           h('span', { className: 'rw-sub' }, t('sources.discoverHint')),
+          h(
+            Btn,
+            {
+              size: 'small',
+              onClick: startPipeline,
+              disabled: pipelineStarting || !sources.length || (task.pipeline && task.pipeline.status === 'running'),
+            },
+            pipelineStarting || (task.pipeline && task.pipeline.status === 'running') ? h(Spinner) : h(Icon, { name: 'play', size: 14 }),
+            t('pipeline.run'),
+          ),
+          h(
+            'label',
+            { className: 'rw-field rw-field--inline' },
+            h('span', { className: 'rw-field__label' }, t('sources.perProvider')),
+            h(
+              'select',
+              { className: 'rw-select', value: perProvider, onChange: (e) => setPerProvider(Number(e.target.value)) },
+              [20, 50, 100].map((value) => h('option', { key: value, value }, value)),
+            ),
+          ),
+          h(
+            'label',
+            { className: 'rw-field rw-field--inline' },
+            h('span', { className: 'rw-field__label' }, t('sources.similarity')),
+            h(
+              'select',
+              { className: 'rw-select', value: minSimilarity, onChange: (e) => setMinSimilarity(Number(e.target.value)) },
+              [0.2, 0.3, 0.4, 0.5, 0.6].map((value) => h('option', { key: value, value }, value)),
+            ),
+          ),
           analyzed.length
             ? h(
                 Btn,
@@ -2322,6 +2503,21 @@ window.__ModuleLoader__.load({
         ),
         discoverNote ? h('div', { className: 'rw-notice' }, discoverNote) : null,
         discoverError ? h('div', { className: 'rw-error' }, discoverError) : null,
+        task.pipeline
+          ? h(
+              'div',
+              { className: 'rw-card rw-card--tight', role: 'status' },
+              h(
+                'div',
+                { className: 'rw-row' },
+                h(Chip, { tone: task.pipeline.status === 'running' ? 'brand' : task.pipeline.status === 'done' ? 'ok' : task.pipeline.status === 'needs_human' ? 'warn' : 'err' }, task.pipeline.status === 'running' ? h(Spinner) : null, `${t('pipeline.status')} · ${task.pipeline.stage || task.pipeline.status}`),
+                h('span', { className: 'rw-sub' }, task.pipeline.message || task.pipeline.error || ''),
+              ),
+              Array.isArray(task.pipeline.stages) && task.pipeline.stages.length
+                ? h('div', { className: 'rw-sub', style: { marginTop: 6 } }, task.pipeline.stages.slice(-4).map((row) => `${row.stage}: ${row.status}${row.summary ? ` · ${row.summary}` : ''}`).join(' → '))
+                : null,
+            )
+          : null,
         adding ? h(SourceForm, { task, onCreate: add, onCancel: () => setAdding(false), t }) : null,
         job ? h(JobBanner, { job, t, onResume: resumeExplore }) : null,
         sources.length
@@ -3048,6 +3244,7 @@ window.__ModuleLoader__.load({
       const [error, setError] = useState('');
       const [copied, setCopied] = useState(false);
       const [pdfBusy, setPdfBusy] = useState(false);
+      const [repairBusy, setRepairBusy] = useState(false);
 
       useEffect(() => {
         let alive = true;
@@ -3124,6 +3321,19 @@ window.__ModuleLoader__.load({
           setError(messageOf(failure));
         } finally {
           setPdfBusy(false);
+        }
+      };
+
+      const repair = async () => {
+        if (!report || repairBusy) return;
+        setRepairBusy(true);
+        setError('');
+        try {
+          setReport(await call('report.repair', { reportId: report.id }));
+        } catch (failure) {
+          setError(messageOf(failure));
+        } finally {
+          setRepairBusy(false);
         }
       };
 
@@ -3210,13 +3420,23 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
       if (error) return h('div', { className: 'rw-error' }, error);
       if (!report) return h('div', { className: 'rw-empty' }, h(Spinner), ' ', t('common.loading'));
 
+      const modelUnavailable = isReportModelUnavailable(report);
+
       return h(
         'div',
         { className: 'rw-report' },
         h(
           'div',
           { className: 'rw-row', style: { justifyContent: 'space-between' } },
-          h('div', { className: 'rw-meta' }, h(Chip, { tone: report.mode === 'model' ? 'brand' : 'warn' }, t(report.mode === 'model' ? 'reports.mode.model' : 'reports.mode.fallback')), h('span', null, fmtTime(report.createdAt)), h('span', null, t('reports.sourceCount', { n: report.sourceCount }))),
+          h(
+            'div',
+            { className: 'rw-meta' },
+            modelUnavailable
+              ? h(Chip, { tone: 'err' }, t('reports.modelUnavailable'))
+              : h(Chip, { tone: report.mode === 'model' ? 'brand' : 'warn' }, t(report.mode === 'model' ? 'reports.mode.model' : 'reports.mode.fallback')),
+            h('span', null, fmtTime(report.createdAt)),
+            h('span', null, t('reports.sourceCount', { n: report.sourceCount })),
+          ),
           h(
             'div',
             { className: 'rw-row' },
@@ -3224,6 +3444,7 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
             h(Btn, { size: 'small', onClick: download }, h(Icon, { name: 'download', size: 14 }), t('common.download')),
             h(Btn, { size: 'small', onClick: downloadLatex }, h(Icon, { name: 'download', size: 14 }), t('reports.latex')),
             h(Btn, { size: 'small', onClick: downloadPdf, disabled: pdfBusy }, pdfBusy ? h(Spinner) : h(Icon, { name: 'doc', size: 14 }), pdfBusy ? t('reports.generating') : t('reports.pdf')),
+            h(Btn, { size: 'small', onClick: repair, disabled: repairBusy }, repairBusy ? h(Spinner) : h(Icon, { name: 'refresh', size: 14 }), repairBusy ? t('reports.repairing') : t('reports.repair')),
             h(
               Btn,
               {
@@ -3241,6 +3462,17 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
           ),
         ),
         h('h2', null, report.title),
+        modelUnavailable ? h('div', { className: 'rw-error' }, h('span', null, t('reports.modelUnavailableHint'))) : null,
+        // Reviewer failure is a provider problem, so it is stated as such and
+        // kept separate from any academic verdict about the manuscript (F9).
+        !modelUnavailable && reviewerUnavailableOf(report.reviewPanel).length
+          ? h(
+              'div',
+              { className: 'rw-error' },
+              h('span', null, t('reports.reviewerUnavailableBanner')),
+              h('div', { className: 'rw-sub' }, t('reports.reviewerUnavailableList', { list: reviewerUnavailableOf(report.reviewPanel).map((n) => `#${n}`).join('、') })),
+            )
+          : null,
         report.note ? h('div', { className: 'rw-error' }, report.note) : null,
         report.abstract ? h('div', null, h('h3', null, t('reports.abstract')), h('p', null, report.abstract)) : null,
         report.keywords && report.keywords.length ? h('div', { className: 'rw-row' }, h('span', { className: 'rw-sub' }, t('reports.keywords')), report.keywords.map((keyword, index) => h(Chip, { key: index }, keyword))) : null,
@@ -3334,17 +3566,53 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
       if (!round) return null;
       const reviews = round.reviews || [];
       const arbitration = round.arbitration || {};
-      const average = arbitration.average || {};
+      // Abstentions are excluded from the round average: an unavailable reviewer
+      // has no score, and counting it as 0 made every failed round read `avg 0`.
+      const average = roundAverage(reviews, arbitration);
+      const unavailableCount = reviews.filter((review) => isReviewUnavailable(review)).length;
       return h(
         'details',
         { className: 'rw-genround' },
         h(
           'summary',
           null,
-          `Round ${round.round || 1} · ${round.decision || arbitration.decision || '—'} · avg ${average.overall ?? '—'} · figs ${average.figures ?? '—'} · latex ${average.latex ?? '—'} · accept ${arbitration.counts ? arbitration.counts.accept : '—'} / rebuttal ${arbitration.counts ? arbitration.counts.rebuttal : '—'} / reject ${arbitration.counts ? arbitration.counts.reject : '—'}`,
+          `Round ${round.round || 1} · ${round.decision || arbitration.decision || '—'} · avg ${average.overall ?? '—'} · figs ${average.figures ?? '—'} · latex ${average.latex ?? '—'} · accept ${arbitration.counts ? arbitration.counts.accept : '—'} / rebuttal ${arbitration.counts ? arbitration.counts.rebuttal : '—'} / reject ${arbitration.counts ? arbitration.counts.reject : '—'}${unavailableCount ? ` · ${t('reports.reviewerUnavailable')} ${unavailableCount}/3` : ''}`,
         ),
-        reviews.map((review) =>
-          h(
+        round.qa
+          ? h(
+              'div',
+              { className: 'rw-sub', style: { padding: '4px 0' } },
+              round.qa.ok
+                ? t('reports.qaOk')
+                : `${t('reports.qaBlocked')}: ${(round.qa.errors || []).slice(0, 4).join('；')}`,
+            )
+          : null,
+        round.selfReview
+          ? h('div', { className: 'rw-sub', style: { padding: '2px 0' } }, `Writer Self-Review: ${round.selfReview.ready ? 'pass' : 'needs revision'} · ${round.selfReview.summary || ''}`)
+          : null,
+        reviews.map((review) => {
+          // An unavailable reviewer gets one red line and nothing else: no
+          // `overall 0`, no six zeroed dimensions, no "final recommendation".
+          if (isReviewUnavailable(review)) {
+            const reason =
+              review.unavailableReason
+              || (review.dimensionNotes && review.dimensionNotes.review)
+              || (review.overallAssessment && review.overallAssessment.summary)
+              || review.reason
+              || '模型未返回评审结果';
+            return h(
+              'div',
+              { key: review.reviewer, className: 'rw-reviewrow' },
+              h(
+                'div',
+                { className: 'rw-item__top' },
+                h('strong', null, `Reviewer ${review.reviewer}${review.role ? ` · ${review.role}` : ''}`),
+                h(Chip, { tone: 'err' }, t('reports.reviewerUnavailable')),
+              ),
+              h('div', { className: 'rw-error', style: { marginTop: 4 } }, t('reports.reviewerUnavailableRow', { reason })),
+            );
+          }
+          return h(
             'div',
             {
               key: review.reviewer,
@@ -3354,7 +3622,7 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
             h(
               'div',
               { className: 'rw-item__top' },
-              h('strong', null, `Reviewer ${review.reviewer}`),
+              h('strong', null, `Reviewer ${review.reviewer}${review.role ? ` · ${review.role}` : ''}`),
               h(Chip, { tone: review.decision === 'accept' ? 'ok' : review.decision === 'reject' ? 'err' : 'warn' }, review.decision),
               h('span', { className: 'rw-sub' }, `overall ${review.scores.overall || 0}`),
             ),
@@ -3378,8 +3646,26 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
               ),
             ),
             review.decision === 'accept' && review.reason ? h('p', { className: 'rw-genreason' }, review.reason) : null,
-          ),
-        ),
+            review.finalRecommendation ? h('p', { className: 'rw-genreason' }, `最终建议：${review.finalRecommendation}`) : null,
+            (review.majorConcerns || []).length
+              ? h(
+                  'details',
+                  { className: 'rw-genround' },
+                  h('summary', null, `重大问题 (${review.majorConcerns.length})`),
+                  review.majorConcerns.map((concern, index) =>
+                    h(
+                      'div',
+                      { key: index, className: 'rw-genreason' },
+                      `[${concern.priority || 'P1'}] ${concern.location || ''} ${concern.problem || ''}${concern.requiredChange ? ` → ${concern.requiredChange}` : ''}`,
+                    ),
+                  ),
+                )
+              : null,
+            (review.missingResearchOpportunities || []).length
+              ? h('details', { className: 'rw-genround' }, h('summary', null, '遗漏的研究机会'), h('div', { className: 'rw-sub' }, review.missingResearchOpportunities.join('；')))
+              : null,
+          );
+        }),
         round.revisionPlan
           ? h(
               'details',
@@ -3494,6 +3780,60 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
               : null,
           ),
         ),
+        reportRun && !reportRunning
+          ? h(
+              'div',
+              { className: 'rw-notice', style: { borderColor: reportRun.status === 'needs_human' || reportRun.status === 'failed' ? 'var(--dsw-alias-state-warn-primary)' : undefined } },
+              `${t('reports.runStatus')}: ${reportRun.status}${reportRun.message ? ` · ${reportRun.message}` : ''}`,
+            )
+          : null,
+        reportRun && reports.length
+          ? h('div', { className: 'rw-sub' }, t('reports.currentVersion', { n: (reports[0] && reports[0].revisionRound) || 1 }))
+          : null,
+        reportRun && reportRun.status === 'blocked'
+          ? h(
+              'div',
+              { className: 'rw-error', style: { marginTop: 8 } },
+              reportRun.message || t('reports.evidenceBlocked'),
+              h(
+                'div',
+                { className: 'rw-row', style: { marginTop: 6 } },
+                h(Btn, { size: 'small', variant: 'primary', onClick: compose }, t('reports.recheckEvidence')),
+              ),
+            )
+          : null,
+        reportRun && (reportRun.stage === 'writer-unavailable' || reportRun.modelUnavailable === true) && reportRun.status !== 'running'
+          ? h(
+              'div',
+              { className: 'rw-error', style: { marginTop: 8 } },
+              reportRun.message || t('reports.modelUnavailableHint'),
+              h(
+                'div',
+                { className: 'rw-row', style: { marginTop: 6 } },
+                h(Btn, { size: 'small', variant: 'primary', onClick: compose }, t('reports.generate')),
+              ),
+            )
+          : null,
+        reportRun && reportRun.status === 'needs_human' && reviewerUnavailableOf(reportRun).length && reportRun.modelUnavailable !== true
+          ? h(
+              'div',
+              { className: 'rw-error', style: { marginTop: 8 } },
+              t('reports.reviewerUnavailableBanner'),
+              h(
+                'div',
+                { className: 'rw-sub', style: { marginTop: 4 } },
+                t('reports.reviewerUnavailableList', { list: reviewerUnavailableOf(reportRun).map((n) => `#${n}`).join('、') }),
+              ),
+              reportRun.message
+                ? h('div', { className: 'rw-sub', style: { marginTop: 2 } }, reportRun.message)
+                : null,
+              h(
+                'div',
+                { className: 'rw-row', style: { marginTop: 6 } },
+                h(Btn, { size: 'small', variant: 'primary', onClick: compose }, t('reports.reviewerUnavailableRegenerate')),
+              ),
+            )
+          : null,
         reports.length
           ? h(
               'div',
@@ -3520,7 +3860,14 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
                         h(
                           'div',
                           { className: 'rw-row', style: { gap: 6 } },
-                          h(Chip, { tone: report.mode === 'model' ? 'brand' : 'warn' }, analysisModeLabel(t, report.mode)),
+                          isReportModelUnavailable(report)
+                            ? h(Chip, { tone: 'err' }, t('reports.modelUnavailableList'))
+                            : h(Chip, { tone: report.mode === 'model' ? 'brand' : 'warn' }, analysisModeLabel(t, report.mode)),
+                          isReportModelUnavailable(report)
+                            ? h(Chip, { tone: 'warn' }, t('reports.notReviewed'))
+                            : report.unreviewed
+                              ? h(Chip, { tone: 'warn' }, '未三审')
+                              : null,
                           h(
                             'span',
                             { className: 'rw-item__meta' },
@@ -3528,7 +3875,9 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
                           ),
                         ),
                       ),
-                      h(GenerationPanel, { generation: report.generation || report.reviewPanel, t }),
+                      isReportModelUnavailable(report)
+                        ? null
+                        : h(GenerationPanel, { generation: report.generation || report.reviewPanel, t }),
                     ),
                   ),
                 ),
@@ -3584,20 +3933,21 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
           h(
             'div',
             { className: 'rw-flow__row rw-flow__row--reviewers' },
-            [1, 2, 3, 4].map((n) => node(`r${n}`, `Writer-Viewer ${n}`, t('diagram.reviewer'), '', 'writerViewer')),
+            [1, 2, 3].map((n) => node(`r${n}`, `Reviewer ${n}`, t('diagram.reviewer'), '', 'writerViewer')),
           ),
           h('div', { className: 'rw-flow__arrow' }, '↓'),
           node('arbitration', 'Arbitration', t('diagram.arbitration'), 'is-arb', 'arbitration'),
           h('div', { className: 'rw-flow__arrow' }, '↓'),
           node('synthesizer', 'Handling Reviewer', t('diagram.synthesis'), 'is-evidence', 'synthesizer'),
-          h('div', { className: 'rw-flow__loop' }, '↺  reject / rebuttal  →  Handling Reviewer → Writer 修改同一篇；2+2 → 四审重评'),
+          h('div', { className: 'rw-flow__loop' }, '↺  rebuttal  →  Handling Reviewer → Writer 修改同一篇；三审 3/3 达标才 accept'),
           h(
             'div',
             { className: 'rw-looplogic' },
             h('div', { className: 'rw-looplogic__title' }, t('diagram.loopLogic')),
             h('div', { className: 'rw-looplogic__row' }, h('b', null, 'accept'), ' → ', t('diagram.loopDone')),
-            h('div', { className: 'rw-looplogic__row' }, h('b', null, 'reject / rebuttal'), ' → ', t('diagram.loopRevise')),
-            h('div', { className: 'rw-looplogic__row' }, h('b', null, '2+2 tie'), ' → ', t('diagram.loopTie')),
+            h('div', { className: 'rw-looplogic__row' }, h('b', null, 'rebuttal'), ' → ', t('diagram.loopRevise')),
+            h('div', { className: 'rw-looplogic__row' }, h('b', null, 'reject'), ' → 结束，不再重写'),
+            h('div', { className: 'rw-looplogic__row' }, h('b', null, '3-reviewer gate'), ' → ', t('diagram.loopTie')),
             h('div', { className: 'rw-looplogic__row' }, h('b', null, '16 rounds'), ' → ', t('diagram.loopLimit')),
           ),
         ),
@@ -3651,23 +4001,43 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
       );
     }
 
-    function SettingsView({ task, call, run, t }) {
-      const [channels, setChannels] = useState(() =>
-        Array.isArray(task.channels) && task.channels.length ? task.channels : DEFAULT_CHANNEL_IDS,
-      );
-      const [autoScan, setAutoScan] = useState(task.autoScan === true);
-      const [scanHours, setScanHours] = useState(Number(task.scanHours) || 24);
+    function SettingsView({ call, run, t, onSaved }) {
+      const [data, setData] = useState(null);
+      const [channels, setChannels] = useState(DEFAULT_CHANNEL_IDS);
+      const [autoScan, setAutoScan] = useState(true);
+      const [scanHours, setScanHours] = useState(24);
+      const [provider, setProvider] = useState('');
+      const [model, setModel] = useState('');
+      const [reasoningEffort, setReasoningEffort] = useState('');
       const [saving, setSaving] = useState(false);
+      const [error, setError] = useState('');
+      const [saved, setSaved] = useState('');
       const [blueprint, setBlueprint] = useState(null);
+
+      const apply = (payload) => {
+        const settings = (payload && payload.settings) || {};
+        setData(payload || null);
+        setChannels(Array.isArray(settings.channels) && settings.channels.length ? settings.channels : DEFAULT_CHANNEL_IDS);
+        setAutoScan(settings.autoScan !== false);
+        setScanHours(Number(settings.scanHours) || 24);
+        setProvider((settings.model && settings.model.provider) || '');
+        setModel((settings.model && settings.model.model) || '');
+        setReasoningEffort((settings.model && settings.model.reasoningEffort) || '');
+      };
 
       useEffect(() => {
         let alive = true;
-        call('agents.blueprint')
-          .then((value) => {
-            if (alive) setBlueprint(value);
+        Promise.all([
+          call('settings.get'),
+          call('agents.blueprint').catch(() => ({ agents: [] })),
+        ])
+          .then(([settings, nextBlueprint]) => {
+            if (!alive) return;
+            apply(settings);
+            setBlueprint(nextBlueprint);
           })
-          .catch(() => {
-            if (alive) setBlueprint({ agents: [] });
+          .catch((err) => {
+            if (alive) setError(String((err && err.message) || err));
           });
         return () => {
           alive = false;
@@ -3675,22 +4045,39 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
       }, [call]);
 
       const toggle = (id) => {
-        setChannels((current) =>
-          current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-        );
+        setChannels((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
       };
+
+      const models = data && data.models && data.models[provider] ? data.models[provider] : [];
+      const providers = (data && data.providers) || [];
 
       const save = async () => {
         if (saving || !channels.length) return;
         setSaving(true);
+        setError('');
+        setSaved('');
         try {
           await run(t('settings.saving'), () =>
-            call('task.update', { taskId: task.id, channels, autoScan, scanHours }),
+            call('settings.update', {
+              channels,
+              autoScan,
+              scanHours,
+              model: { provider, model, reasoningEffort },
+            }),
           );
+          apply(await call('settings.get'));
+          setSaved(t('settings.saved'));
+          if (typeof onSaved === 'function') await onSaved();
+        } catch (err) {
+          setError(String((err && err.message) || err));
         } finally {
           setSaving(false);
         }
       };
+
+      if (!data && !error) {
+        return h('div', { className: 'rw-section rw-settings' }, h('div', { className: 'rw-empty' }, h(Spinner), ' ', t('settings.loading')));
+      }
 
       return h(
         'div',
@@ -3700,10 +4087,72 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
           { className: 'rw-pagehead' },
           h('h2', null, t('settings.title')),
           h('p', null, t('settings.hint')),
+          h('p', { className: 'rw-sub' }, t('settings.globalHint')),
+        ),
+        error ? h('div', { className: 'rw-error' }, error) : null,
+        saved ? h('div', { className: 'rw-notice', role: 'status', 'aria-live': 'polite' }, saved) : null,
+        h(
+          SettingsFold,
+          { title: t('settings.model'), hint: t('settings.modelHint'), open: true, badge: provider ? `${provider}/${model || '—'}` : t('settings.modelAuto') },
+          h(
+            'div',
+            { className: 'rw-settings__form' },
+            h(
+              'label',
+              { className: 'rw-field rw-field--inline' },
+              h('span', { className: 'rw-field__label' }, t('settings.provider')),
+              h(
+                'select',
+                {
+                  className: 'rw-select',
+                  value: provider,
+                  onChange: (e) => {
+                    const next = e.target.value;
+                    setProvider(next);
+                    const nextModels = (data && data.models && data.models[next]) || [];
+                    if (!nextModels.some((row) => row.id === model)) setModel(nextModels[0] ? nextModels[0].id : '');
+                  },
+                },
+                h('option', { value: '' }, t('settings.modelAuto')),
+                providers.map((row) => h('option', { key: row.provider, value: row.provider }, row.name || row.provider)),
+              ),
+            ),
+            h(
+              'label',
+              { className: 'rw-field rw-field--inline' },
+              h('span', { className: 'rw-field__label' }, t('settings.modelName')),
+              h(
+                'select',
+                {
+                  className: 'rw-select',
+                  value: model,
+                  disabled: !provider,
+                  onChange: (e) => setModel(e.target.value),
+                },
+                h('option', { value: '' }, t('settings.modelAuto')),
+                models.map((row) => h('option', { key: row.id, value: row.id }, row.name || row.id)),
+              ),
+            ),
+            h(
+              'label',
+              { className: 'rw-field rw-field--inline' },
+              h('span', { className: 'rw-field__label' }, t('settings.reasoning')),
+              h(
+                'select',
+                { className: 'rw-select', value: reasoningEffort, onChange: (e) => setReasoningEffort(e.target.value) },
+                h('option', { value: '' }, t('settings.modelAuto')),
+                ['off', 'low', 'medium', 'high'].map((value) => h('option', { key: value, value }, value)),
+              ),
+            ),
+            data && data.llm
+              ? h('p', { className: 'rw-sub' }, data.llm.available ? `${t('settings.modelActive')}: ${data.llm.provider}/${data.llm.model}` : `${t('settings.modelUnavailable')} ${data.llm.reason || ''}`)
+              : null,
+            data && data.modelError ? h('p', { className: 'rw-sub' }, data.modelError) : null,
+          ),
         ),
         h(
           SettingsFold,
-          { title: t('settings.diagram'), hint: t('settings.diagramHint'), open: true },
+          { title: t('settings.diagram'), hint: t('settings.diagramHint') },
           h('div', { className: 'rw-flowwrap' }, h(PipelineDiagram, { t, blueprint })),
         ),
         h(
@@ -3739,7 +4188,7 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
             h(
               'label',
               { className: 'rw-switchrow' },
-              h('input', { type: 'checkbox', checked: autoScan, onChange: (e) => setAutoScan(e.target.checked) }),
+              h('input', { type: 'checkbox', role: 'switch', 'aria-checked': autoScan, checked: autoScan, onChange: (e) => setAutoScan(e.target.checked) }),
               h('span', null, h('strong', null, t('settings.autoScan')), h('small', null, t('settings.autoScanHint'))),
             ),
             h(
@@ -3753,21 +4202,22 @@ ${references ? `<h2>参考文献</h2>${references}` : ''}
               ),
             ),
           ),
-          h(
-            'div',
-            { className: 'rw-settings__actions' },
-            h(
-              Btn,
-              { variant: 'primary', onClick: save, disabled: saving || !channels.length },
-              saving ? h(Spinner) : null,
-              saving ? t('settings.saving') : t('settings.save'),
-            ),
-          ),
         ),
         h(
           SettingsFold,
           { title: t('settings.skills'), hint: t('settings.skillsHint') },
           h(SkillsView, { call, t, embedded: true }),
+        ),
+        h(
+          'div',
+          { className: 'rw-settings__actions', style: { position: 'sticky', bottom: 0, background: 'var(--dsw-alias-bg-base)', padding: '12px 0' } },
+          h('span', { className: 'rw-sub' }, t('settings.syncHint', { n: (data && data.projectCount) || 0 })),
+          h(
+            Btn,
+            { variant: 'primary', onClick: save, disabled: saving || !channels.length },
+            saving ? h(Spinner) : null,
+            saving ? t('settings.saving') : t('settings.save'),
+          ),
         ),
       );
     }

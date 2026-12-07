@@ -39,7 +39,9 @@
 - **证据在后台使用**：抽取的证据不再单独展示，而是由实验建议与综述在内部使用；每条仍保留来源与引文，便于生成结果时核查。
 - **实验建议**：独立的科研 proposal 流程。在「想探究的问题」里写下基于研究目的的定向问题（可附资源限制，例如只有 1 台 A100 80GB、每周 20 GPU 小时），生成 1–6 条精简 proposal：研究问题与目标、可证伪假设、方法与步骤、变量/对照、读端、资源与时间线、风险与备选、预期结果；每条明确标注“建议不是实验结果”。
 - **综述论述**：把项目目的、已有成果、已分析内容与证据组合成摘要、引言、相关研究、方法、结果与讨论、结论与展望、参考文献；可复制 Markdown 或下载 `.md`。
-- **无模型兜底**：没有可用模型或模型失败时，明确标注并退回本地规则/模板，流程不中断。
+- **三审质量闭环**：正式综述先由 Writer 自审，再由三位独立 Reviewer 分别检查技术严谨、创新探索和表达复现。达标后才允许 accept；修改稿必须逐条回应意见。评审模型不可用与用户取消严格区分，不会替代论文评审结论。
+- **全局模型设置**：从面板顶部「设置」选择提供方、模型和推理档位。留空跟随 DSH 默认。模型配置适用于分析、写作与三审。
+- **无模型兜底**：没有可用模型或模型失败时，明确标注并退回本地规则/模板；拼装稿专门标为「未评审」，不会被认证为高质量三审综述。
 - **Agent 工具**：`sci_task`、`sci_source`、`sci_status`、`sci_data`、`sci_experiment`、`sci_review`、`sci_report`，与面板共用同一套动作层。
 
 ## 内置研究流水线
@@ -52,7 +54,7 @@ grabber → analysis → evidence reviewer → writer → dedicated writer revie
 
 - grabber：发现/引用扩散并去重入账
 - analysis：逐篇五段式分析，沉淀证据
-- evidence reviewer：`sci_review`，temperature 0，合并/删除/补充证据，核验引用
+- evidence reviewer：`sci_review`，temperature 0，合并/删除/补充**知识卡分类与引用建议**，核验引用。合并删除只在当前项目限域内执行；模型不可用时标记 `needs_human`，不声称知识库已审核通过。
 - writer：加载 K-Dense `scientific-writing`，基于清洗后证据写实验计划、目的与意义，生成 proposal / 综述
 - writer reviewer：按科研论文标准审核 writer 的稿件，检查贡献、证据、引用、结构、局限、图表与可发表性
 
@@ -92,7 +94,7 @@ https://raw.githubusercontent.com/Dzy-HW-XD/dsh-sci-sideband/main/market/index.j
 
 - 数据文件：`$DSH_HOME/sci-sideband/data.json`（默认 `~/.dsh/sci-sideband`；可用 `DSH_SCI_SIDEBAND_DATA` 或插件 `config.dataDir` 覆盖）。
 - 自动知识库：`$DSH_HOME/sci-sideband/wiki/`，每条内容一个 Markdown 文件，另有 `index.jsonl`。
-- 科研内容的 URL 通过宿主 `web` 服务抓取；正文、研究兴趣与已有成果会发送给「设置 → 模型」中配置的对话提供方。
+- 科研内容的 URL 通过宿主 `web` 服务抓取；正文、研究兴趣与已有成果会发送给「设置 → 模型」中配置的对话提供方。图片资源通过受限二进制下载器缓存，最大 12 MiB，禁止重定向与非图片内容。
 - 插件被禁用后不再加载，已保存数据保留；删除插件不会自动删除数据目录。
 - 插件不执行实验、不采集实验设备数据、不处理原始实验数据。
 
@@ -118,7 +120,7 @@ market/index.json       插件市场索引（format 1）
 - 内容抓取依赖目标站点可匿名访问；登录墙/JS 渲染页需要直接粘贴原文。
 - 模型分析/建议质量取决于所选模型；规则/模板兜底只适合作为初筛，引用与实验设计前必须人工核对。
 - 综述中的引用只来自边带已登记的内容；模型仍可能误用编号，生成后请核对参考文献。
-- 综述与实验建议目前是同步等待（有防重入与忙碌提示，最长约 6 分钟）；后台探索暂无「停止」按钮，关闭面板不会中断。
+- 综述采用「Writer → 自审 → 三审 → 修改」的异步闭环，最多 16 轮；停滞会提前停止。停止按钮会同时中止模型调用并保留 `cancelled` 状态，不会伪装为评审失败。实验建议单次模型阶段超时约 5 分钟，来源分析逐项处理，耗时与论文数量及模型速度有关；后台探索暂无「停止」按钮，关闭面板不会中断。
 - 单文件 JSON 存储，内容很多时没有分页/压缩。
 - 实验建议不是实验结果，不构成伦理、安全或统计功效方面的保证。
 
@@ -126,9 +128,19 @@ market/index.json       插件市场索引（format 1）
 
 ```powershell
 node scripts/selftest.mjs
+node scripts/integrity-test.mjs
+node scripts/review-gate-test.mjs
+node scripts/gate-edge-test.mjs
+node scripts/review-flow-test.mjs
+node scripts/reviewer-failure-test.mjs
+node scripts/review-loop-limit-test.mjs
+node scripts/reasoning-effort-test.mjs
+node scripts/settings-test.mjs
 ```
 
-自测使用模拟的 `web` / `llm` 服务，覆盖：项目、默认源发现与去重、后台分析、摘要回退、自动证据、运行中新增内容续跑、「仅保存」内容不被误分析、显式单条分析、证据编辑、模型综述、无模型兜底、级联删除。
+自测使用隔离临时目录与模拟的 `web` / `llm` / Host registry，覆盖：项目、默认源发现与去重、后台分析、摘要回退、自动证据、运行中新增内容续跑、「仅保存」内容不被误分析、显式单条分析、证据编辑、模型综述、无模型兜底、三审门槛、指标完整性、取消、PDF 编译/缓存、全局模型设置与级联删除。
+
+这些 mock/隔离测试不证明真实联网模型与文献服务的可用性，也不替代可视化浏览器验收。长期存储写入使用单进程串行队列，其他进程不要同时修改同一个 `data.json`。
 
 ### 生成市场索引
 

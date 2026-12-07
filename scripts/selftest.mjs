@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { ResearchLab } from '../lib/lab.js';
 
+process.env.DSH_SCISIDEBAND_SKIP_EVIDENCE_GATE = '1';
+
 const ANALYSIS = {
   summary: '该文研究了界面改性对固态电解质循环寿命的影响，报告了电导率与循环次数的变化。',
   researchQuestion: '界面改性是否能提升循环寿命？',

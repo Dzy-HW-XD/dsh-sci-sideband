@@ -50,6 +50,18 @@
       "source": "dsh-sci-sideband"
     },
     {
+      "id": "academic-review-writing",
+      "name": "Academic Review & Survey Writing (local)",
+      "path": "skills/academic-review-writing",
+      "version": "1.0.0",
+      "license": "local",
+      "repo": "",
+      "branch": "",
+      "remotePath": "",
+      "commit": "",
+      "source": "dsh-sci-sideband"
+    },
+    {
       "id": "research-writing-zlanqing",
       "name": "Research Writing (zLanqing)",
       "path": "skills/research-writing-zlanqing",
@@ -60,6 +72,18 @@
       "remotePath": "research-writing-skill/SKILL.md",
       "commit": "60c443024659b0fc3300e366276ba73fadaf7d90",
       "source": "https://github.com/zLanqing/codex-claude-academic-skills"
+    },
+    {
+      "id": "academic-polish",
+      "name": "Academic Polish (local adaptation)",
+      "path": "skills/academic-polish",
+      "version": "1.0.0",
+      "license": "adapted / source-available",
+      "repo": "Linshan-Ding/SKILLs-Paper-Polish",
+      "branch": "main",
+      "remotePath": "paper-polish/SKILL.md",
+      "commit": "",
+      "source": "https://github.com/Linshan-Ding/SKILLs-Paper-Polish"
     },
     {
       "id": "academic-humanizer",

@@ -1,5 +1,454 @@
 # Changelog
 
+## 0.79.0 — 2026-12-07
+
+Engineering audit by three independent reviewers, with fixes and regression coverage.
+
+- **Domain isolation.** Model card merges/deletes, report selection, evidence source assignment and figure operations are confined to the current project; cross-task resources can no longer be accidentally modified.
+- **Cancellation is real.** Task-scoped AbortControllers propagate from `report.cancel` through the model stream and self-review/reviewer chain. Cancellation is never converted into a fallback report or a fake reviewer abstention and the terminal state stays `cancelled`.
+- **Reachable workflow.** Experiment suggestions, knowledge cards, full research pipeline, retrieval depth/similarity controls and their running/failed status are visible in the sidebar.
+- **Global settings UX.** Settings are not bound to a project. Provider/model/effort are selectable, availability errors are shown, saving keeps the form mounted and refreshes the actual model badge.
+- **Evidence and citations.** Experiment-card metrics are recovered into data rows; bibliography citation numbering follows the prose and stray citation indices block QA. Reanalysis preserves pasted full text.
+- **Robust exports.** LaTeX failure paths clean temporary files, image URLs are restricted and validated before embedding, download limits are checked while reading, PDF cache includes image references, and report-specific PDFs are removed with the report.
+- **Honest failure state.** Pipeline evidence/writer unavailability is `needs_human`; initialization can retry after temporary storage failure; model list is concurrent and errors are surfaced.
+- **Performance and UI correctness.** Wiki index generation no longer filters every evidence row for every source, dynamic status uses proper count formatting, tabs have keyboard navigation and progress is accessible, theme warning token and reduced-motion behavior corrected.
+- Added `scripts/integrity-test.mjs` and extended transport, acknowledgement, cancel, citation, settings, regression and reviewer tests.
+
+## 0.78.0 — 2026-12-07
+
+Fixes the reported "评审不可用 · Reviewer unavailable: 模型没有返回正文
+（finish=max-tokens，推理 51538 字，输出上限 18000）" failure, and the same failure
+in Self-Review, the single-reviewer audit, and the knowledge-review router.
+
+A reasoning model spends output tokens on hidden reasoning before it writes any answer.
+The plugin's budgets assumed the opposite: the reviewer was capped at 18000 output
+tokens, Self-Review at 6000, and the reviewer calls hard-coded `reasoningEffort: 'off'`.
+When the gateway ignored or could not honour `off`, 50k+ characters of reasoning
+consumed the whole budget, `finish` came back `max-tokens`, no JSON was ever emitted,
+and the transport fact was recorded as an unavailable reviewer.
+
+- **Reviewer budget raised and escalated.** `REVIEWER_MAX_TOKENS` 18000 → 32000, ceiling
+  32000 → 96000; the existing ×1.5 escalation ladder now runs 32000 → 48000 → 72000
+  instead of stopping at 32000.
+- **Self-Review budget.** 6000 → 24000 output tokens, timeout 120s → 180s.
+- **Reasoning effort for reviewers/Self-Review.** They now prefer the cheapest declared
+  level (`off`) instead of inheriting a route's expensive default, and a user-chosen
+  level in 「设置 → 模型」 overrides that. The route's declared levels are still
+  negotiated, and an unsupported level is retried without an explicit effort.
+- **`llmComplete` retries an exhausted output budget.** A `max-tokens` reply with no
+  text is retried with a doubled budget (up to 96000) before it becomes an error;
+  reviewer calls opt out (`retryMaxTokens: false`) because they own the ×1.5 ladder.
+- **Diagnostics.** The reviewer panel still reports `maxTokens`, `promptChars`, and the
+  finish reason, so a future budget problem is visible instead of silently abstaining.
+- `scripts/reviewer-failure-test.mjs` ceiling assertion updated to 96000.
+
+## 0.77.2 — 2026-12-04
+
+Fixes from the eighth end-to-end run: an unavailable review panel was downgraded
+back into a `rebuttal` loop, `gate.counts.needsHuman` could never be anything but
+zero, and a PDF export could report success with no bytes in it.
+
+- **H1 (P0) — `needs_human` is terminal; a dead panel no longer spins.**
+  `#runReport` read the gate correctly (`arbitrateReviews` already returns
+  `needs_human` when all three reviewers abstain) and then overwrote it: the
+  self-review branch rewrote the decision to `rebuttal` whenever self-review was
+  not ready and `selfReview.mode === 'model'`. A round in which every reviewer
+  call aborted therefore ran four full rounds — 24 reviewer calls and 4 wasted
+  writer rewrites — before the stagnation detector happened to stop it.
+  - Every later override branch now guards on `arbitration.decision !==
+    'needs_human'`: self-review-not-ready, format-QA blocking, Point-by-Point
+    coverage, stagnation, and the round limit. A verdict of `reject` and an
+    `accept` still behave exactly as before.
+  - A round whose panel cannot answer is now terminated immediately after
+    `#saveGeneration` and before `#setReportRun({ stage: 'synthesis-…' })`, so the
+    round stays in `generationHistory` but no `synthesizeRevisionPlan` call and no
+    writer rewrite follow. The condition is `reviewerUnavailable.length >= 2`
+    (the F8 rule) or every review being `abstain`.
+  - The terminal message reuses `reviewerUnavailableMessage()`
+    (`评审模型不可用，不是论文被拒：…`), never the "fundamental defect" wording that
+    belongs to `reject`.
+  - `reviewerUnavailable` is now also derived from the review rows when
+    `#collectReviews` returns an empty list, so the panel always names the
+    unavailable reviewers the message talks about.
+- **H2 (P2) — `gate.counts.needsHuman` reports the real number.**
+  It was computed from `rows`, which has already filtered every `abstain` out, so it
+  was structurally always 0. It now counts `allRows`; `accept` / `rebuttal` /
+  `reject` still describe only the reviewers that actually voted.
+- **H3 (P2) — `report.pdf` always carries a verifiable byte count.**
+  The export returned only `pdfBase64`, so a caller measuring `bytes` saw 0 even on a
+  successful compile. `getReportPdf` now returns `bytes` on both the fresh and the
+  cached path, and an empty cached file is treated as a cache miss instead of a
+  0-byte success. `compileLatexPdf` throws on a zero-length PDF rather than
+  returning it.
+  - `scripts/reviewer-failure-test.mjs` now asserts the H1 / H1b / H2 / H3 cases:
+    an unavailable panel stops in one round with zero writer rewrites (with
+    self-review failing and with self-review passing), `counts.needsHuman` is 3 for a
+    full abstain panel and 1 for a single abstain, and `report.pdf` reports a byte
+    count matching the decoded base64 length (skipped when no LaTeX engine is
+    installed).
+
+## 0.77.1 — 2026-12-03
+
+Follow-up to 0.77.0, from the tester's re-run: one legacy reviewer path still
+shipped the whole manuscript, and one summary message claimed a reviewer call
+that never happened.
+
+- **G1 (P1) — the legacy single-reviewer audit is slimmed too.**
+  `reviewWriterDraft` (used by the pipeline's `writer-review` stage and by
+  `report.review`) was still sending `report.markdown` and the full
+  `report.references` — measured at 676,086 characters on a real fallback report,
+  worse than the three-reviewer path before 0.77.0.
+  - It now builds its payload through the shared `buildReviewerPayload` /
+    `fitReviewerPrompt`, so it obeys the same 60,000-character request ceiling and
+    the same `latex → references → timeline → suggestions` trim order.
+  - `markdown` is the rendered whole article and can be hundreds of KB on its own;
+    it is now capped at `REVIEWER_MARKDOWN_LIMIT` (8,000 characters) with a
+    `markdownChars` total, and the cut is announced to the reviewer.
+  - `timeoutMs: 120000` → `reviewerTimeoutMs()` (300s default, same env override
+    and 60s–900s clamp as the three-reviewer path).
+  - `maxTokens: 5000` now retries on `max-tokens` / timeout through the same
+    `escalatedTokens` ladder (5000 → 7500, capped at 32000) instead of failing on
+    the first reply.
+- **G2 (P2) — "not attempted" is no longer reported as "failed to return".**
+  - `#collectReviews` now also returns `reviewerNotAttempted`, and `#runReport`
+    stores it on the arbitration, `reviewPanel` and `reportRun`.
+  - `reviewerUnavailableMessage(indices, reason, notAttempted)` renders the two
+    cases separately: `Reviewer #1、#2 未能返回评审结果（…）；Reviewer #3 未调用。`
+    Previously all three were described as having failed to return a result, which
+    was untrue for the skipped one.
+
+## 0.77.0 — 2026-12-03
+
+Fixes the "every reviewer abstains / `overall 0`" failure. Three separate defects
+fed it: the reviewer request carried the whole manuscript (up to 700k characters
+per call), a timeout or an exhausted output budget was recorded as an academic
+abstain instead of a retryable transport failure, and a single abstaining
+reviewer froze the whole run while the UI rendered it as a zero score.
+
+- **F6 (P0) — reviewer request slimming.**
+  - `reviewWriterDraftAs` no longer sends `report.latex`. It sends
+    `latexSummary = { chars, figures, tables, citations, referenceCount,
+    compileStatus, firstChars }`, with `firstChars` limited to 2000 characters.
+    The `latex` dimension is now scored from that summary plus the formulas and
+    cross-references visible in the body.
+  - `references` is capped at 40 rows plus a `referenceCount`; the rest is
+    described rather than dropped silently.
+  - `sections` / `timeline` / `suggestions` are still sent in full.
+  - The whole prompt is capped at `REVIEWER_PROMPT_LIMIT` (60,000 characters).
+    Over budget, the payload is trimmed in the documented order
+    `latex → references → timeline → suggestions`, and the prompt states
+    「以下内容因长度被截断，请基于可见部分评审并指出缺失」 with one line per
+    elision. A proportional-truncation last resort keeps every heading.
+  - `llmComplete` now returns `promptChars` (and `maxTokens`); reviewer results
+    carry `promptChars`, `payloadChars`, `truncated` for diagnosis.
+- **F7 (P0) — `max-tokens` and timeouts are retryable, not verdicts.**
+  - `streamOnce` tags a timeout / abort / empty / `max-tokens` reply as a
+    retryable transport failure (`error.retryable`, `error.transport`) instead of
+    throwing an untagged error.
+  - `reviewWriterDraftAs` retries up to 3 times. `max-tokens` raises `maxTokens`
+    ×1.5 (18000 → 27000, capped at 32000) first and slims the payload on the next
+    failure; a timeout slims the payload immediately, since size is the cause.
+    A retry that would not change the request shape is skipped.
+  - Reviewer timeout is now `300000` by default and configurable through
+    `DSH_SCISIDEBAND_REVIEWER_TIMEOUT_MS`, clamped to 60,000–900,000 ms.
+- **F8 (P1) — one failed reviewer no longer freezes the paper.**
+  - `#collectReviews` returns `{ reviews, reviewerUnavailable, unavailableReason }`.
+    An unavailable reviewer is recorded with `scores: null`, `decision: 'abstain'`
+    and `reviewerError: true` — never six zeroed dimensions.
+  - The per-reviewer retry budget lives in `reviewWriterDraftAs` (3 attempts);
+    `#collectReviews` no longer wraps it in a second 2-attempt loop.
+  - With 2 reviewers already unavailable the third is not called at all, so a
+    broken provider no longer costs three full timeouts per round.
+  - `#runReport` copies `reviewerUnavailable` / `unavailableReason` onto the
+    arbitration result, `reviewPanel` and `reportRun`, and the run message reads
+    「评审模型不可用，不是论文被拒：Reviewer #… 未能返回评审结果（原因）」.
+- **F9 (P1) — UI separates "reviewer unavailable" from "paper rejected".**
+  - `ReviewRound` renders an abstaining / errored reviewer as a single red
+    「评审不可用 · <原因>」 row: no `overall 0`, no six zeroed dimensions, no
+    final recommendation.
+  - The round `avg` is recomputed from the non-abstaining reviewers
+    (`roundAverage`), so a failed reviewer no longer drags it to `avg 0`.
+  - A `needs_human` run with `reviewerUnavailable` shows a top banner
+    「评审模型不可用，未对论文作出评价。请检查模型设置后重试」 plus the failed
+    reviewer numbers and a 「重新生成」 button, both on the run and on the report.
+- **F10 — `scripts/reviewer-failure-test.mjs`.** Covers the payload cap against a
+  300k-character latex, `max-tokens` → retry → no abstain, one permanently
+  failing reviewer, all three failing (never `accept`), the untouched happy path,
+  and the timeout default/override/clamp.
+
+## 0.76.0 — 2026-12-02
+
+- Refreshed the header model badge immediately after global settings are saved.
+- Added the global settings backend test (`scripts/settings-test.mjs`).
+
+## 0.75.0 — 2026-12-02
+
+- Moved project settings out of the per-project settings tab into plugin-global Settings, reachable from the panel header even when no project exists.
+- Added global model settings: provider, model, and reasoning effort, using host model discovery; the selected route is honored by all analysis/writing/review calls.
+- Global channel/automation settings are now defaults for new projects and are synchronized to existing projects.
+- Kept compatibility with project-level fields and the host fallback model route.
+
+## 0.74.0 — 2026-12-02
+
+Repairs the historical data that 0.73 could not reach: reports written **before**
+0.73 are still stored as evidence-assembly drafts carrying a three-reviewer
+`reject`, because that is what the old code did to them.
+
+- **F5 (P1) — startup reconciliation of legacy fallback reports.**
+  - New `#reconcileLegacyFallbackReports` runs from `ResearchLab.ready()`, next to
+    `#revokeInvalidAcceptedReports` and **before** it, so a misleading legacy
+    verdict is neutralised before the acceptance-revocation pass looks at it.
+  - It targets reports where `mode === 'fallback'` **and** (any reviewer report
+    exists **or** a stored decision is one of `accept` / `reject` / `rebuttal`) —
+    i.e. exactly the drafts that claim a verdict they cannot have earned.
+  - For each one it writes the same neutral panel that 0.73 stores for new
+    fallback drafts: `modelUnavailable: true`, `decision`/`finalDecision` =
+    `needs_human`, empty `reviews`, `feedbackLedger` and `selfReview`, and the
+    message `历史证据拼装稿：模型不可用，未经过评审。`.
+    `generation.decision` becomes `needs_human`, `generation.reviews` and
+    `generationHistory` are emptied. `note`, the manuscript body and
+    `unreviewed` keep their original values, so the true cause stays readable
+    and `report.repair` / download / re-generate still work.
+  - The owning task's `reportRun` is moved to `needs_human` /
+    `writer-unavailable` with `modelUnavailable: true` and no reviewer reports,
+    but only when it points at that report and is not currently `running`.
+  - The pass is idempotent: it only matches reports that still claim a verdict,
+    so repeated startups change nothing. `mode: 'model'` reports are never
+    touched, so a legitimately accepted report keeps `accept` and its reviews.
+  - Summarised the shared "writer unavailable" shape into `modelUnavailablePanel`,
+    `fallbackReason` and `writerUnavailableMessage`, now used by both
+    `#stopForWriterUnavailable` and this migration.
+- **F5 tests.** `scripts/reasoning-effort-test.mjs` now also builds a legacy
+  `fallback + reject + 3 reviews` report and asserts that a fresh instance turns
+  it into `needs_human` + `modelUnavailable: true` + 0 reviews + 0 history and
+  a `writer-unavailable` run, that the original `note` and `unreviewed` survive,
+  that a second startup produces an identical result, and that a genuinely
+  accepted `mode: 'model'` report keeps `accept` and its three reviews.
+
+## 0.73.0 — 2026-12-02
+
+Fixes the reported "does not support reasoning effort / UNSUPPORTED_REASONING_EFFORT"
+failure and the more serious consequence it exposed: an evidence-assembly draft
+was being sent through Self-Review and the three-reviewer gate, so a paper no
+model had written could be recorded as `accept`.
+
+- **F1 (P1) — reasoning effort is negotiated, never assumed.**
+  - `composeReport` / `composeSuggestions` no longer demand a fixed `low`.
+    `llmComplete` now reads the route's declared levels through
+    `llm.resolveModelInfo(provider, model)` → `reasoning.efforts` and picks the
+    declared level closest to the caller's preference; when the route declares no
+    levels (a custom gateway model) or cannot answer, the effort is omitted.
+  - Mandatory fallback: an `UNSUPPORTED_REASONING_EFFORT` reply (or a message
+    containing `does not support reasoning effort`) is retried **once** without
+    any explicit effort. A reasoning-level mismatch can no longer turn into a
+    fallback report; the original error is only surfaced when the retry fails too.
+  - `llmComplete` now also returns the effort it actually used, and stream errors
+    keep the host's failure `code`.
+- **F2 (P1) — a fallback draft never enters review.**
+  - `#runReport` checks `report.mode === 'fallback'` right after every
+    `createReport` (initial draft and each revision round). It stops immediately
+    with `status: 'needs_human'`, `stage: 'writer-unavailable'` and
+    `message: "模型生成失败，未进入评审：<cause>"`.
+  - `selfReviewDraft`, `#collectReviews` and `synthesizeRevisionPlan` are **not**
+    called for such a draft, and no `accept`/`reject` verdict is recorded.
+  - Fallback reports carry `reviewPanel.modelUnavailable = true` (created in
+    `createReport`, so `report.compose` and the pipeline get it too); reviewed
+    runs explicitly clear the marker.
+  - Manual recovery is preserved: the report is still saved, so `report.repair`,
+    download/PDF and re-generating all keep working.
+- **F3 (P2) — the report page shows this is an assembly draft.**
+  - The report list marks such rows with a red "模型不可用" chip plus a "未评审"
+    chip and hides the generation/review panel for them.
+  - The report detail shows a red "证据拼装稿 · 模型不可用" chip and an
+    explanatory banner; no accept/reject verdict is presented.
+  - A `writer-unavailable` run surfaces its message with a "生成报告" retry action.
+- **F4 (P2) — regression tests.** Added `scripts/reasoning-effort-test.mjs`,
+  covering: a route declaring only `off` still yields `mode: 'model'` for both
+  `report.compose` and `suggestion.generate`; an unavailable writer ends in
+  `needs_human` / `writer-unavailable` with zero reviewer calls, no self-review,
+  no Handling Reviewer and `modelUnavailable: true`; a route declaring
+  `off/low/high/max` still receives `low`; hosts without `resolveModelInfo` still
+  work; and an `UNSUPPORTED_REASONING_EFFORT` reply is retried exactly once.
+- Fixed a related latent bug: a reviewer reply with no usable per-item verdicts
+  was treated as "all proposals rejected" (`REVIEW_REJECTED`), which aborted the
+  whole suggestion run. It is now reported as an unavailable reviewer, so the
+  proposals are kept instead of failing.
+
+## 0.72.0 — 2026-12-01
+
+- Applied the independent critic’s findings after end-to-end testing:
+  - Bounded loop (8–16 rounds, default 16) + stagnation stop; cancellation preserved.
+  - Reviewer failure → `needs_human`, never academic `reject`; two attempts per reviewer.
+  - Self-Review failure is a hard stop; no QA-only fallback.
+  - Gate blocks P0/P1 major concerns, non-accept recommendations, duplicate/missing reviewer IDs, and missing concern fields.
+  - Point-by-point response must cover carried ledger issues.
+  - `report.compose`/pipeline outputs marked `unreviewed`; tool list output schema allows arrays.
+  - UI loop/reject semantics, 16-round text, final recommendation, and obsolete reviewer-4 text corrected.
+  - Added `scripts/review-flow-test.mjs`, `gate-edge-test.mjs`; all pass.
+
+## 0.71.0 — 2026-12-01
+
+- Applied the independent review findings:
+  - Bounded the revision loop (default 16 rounds, configurable 8–16) with stagnation detection and `needs_human` stop; cancellation stays `cancelled`.
+  - Reviewer failures are now `abstain` + `reviewerError` → `needs_human`, not academic reject.
+  - Self-Review fallback is a hard stop (`ready: false`), not an automatic pass.
+  - Gate blocks any unresolved P0/P1 major concern, missing required concern fields, duplicate/missing reviewer IDs, and a reviewer recommendation of rebuttal even when scores pass.
+  - Added point-by-point coverage checks against carried ledger issues.
+  - `report.compose` and pipeline reports are marked `unreviewed`; tool output schemas accept arrays; UI text/loop semantics and final recommendation display corrected.
+  - Added end-to-end `review-flow-test.mjs` and `gate-edge-test.mjs`.
+
+## 0.70.0 — 2026-12-01
+
+- Revision loop now continues until an explicit Accept or Reject (the round cap was removed); cancellation remains the manual stop.
+- Writer self-review, three independent reviewer reports, programmatic 3-reviewer gate, point-by-point response, and re-review are all part of the main workflow.
+- Old accepted reports are valid only if they pass the three-reviewer gate and QA; the obsolete editorial acceptance path is gone.
+
+## 0.69.0 — 2026-12-01
+
+- Finalized the three-reviewer academic quality gate; removed the obsolete editorial-acceptance method.
+- Writer self-review runs before every reviewer round; rebuttal revisions require point-by-point responses checked by reviewers.
+- Strict programmatic gate: all three reviewers must give all six dimensions ≥ 7 and Overall ≥ 8; unresolved P0 or a fundamental reject blocks acceptance. No averages are used for acceptance.
+- Old accepted reports are revoked unless they satisfy the three-reviewer gate.
+
+## 0.68.0 — 2026-12-01
+
+- Completed the three-reviewer quality-control workflow: Writer self-review before submission, three independent role-specific reviewers, aggregator synthesis, programmatic gate, point-by-point revision response, and re-review.
+- Strict gate is now all six dimensions ≥ 7 and overall ≥ 8 from all three reviewers, with no P0/major unresolved error and clean QA; low scores become rebuttal, not reject.
+- Reviewer prompts no longer receive other reviewers’ scores/reviews; each report is stored independently.
+- Added reviewer report fields for overall assessment, detailed scores, major/minor concerns, missing research opportunities, and final recommendation.
+- Removed all editorial acceptance bypasses; old accept decisions that fail the three-reviewer gate are revoked.
+- Added `scripts/review-gate-test.mjs`; acceptance, floor, independence, reject, P0, and re-review simulations pass.
+
+## 0.67.0 — 2026-12-01
+
+- Quality-control workflow: Writer self-review → three independent reviewers (Technical & Scientific Rigor; Research Innovation & Exploration; Presentation & Reproducibility) → programmatic gate → accept/rebuttal/reject.
+- Reviewers no longer receive other reviewers' scores or reviews; each report is stored independently.
+- Program gate: all three reviewers must give every six dimensions ≥ 7 and Overall ≥ 8; any P0/unresolved major error or fundamental reject blocks accept. Low scores are rebuttal, not automatic reject.
+- Reviewer output now includes overall assessment, detailed six-dimension scores and reasons, major/minor concerns, missing opportunities, and final recommendation.
+- Rebuttal requires writer point-by-point response (`revisionResponse`); reviewers see it but must verify against the manuscript.
+- Removed editorial acceptance bypasses; old accept decisions failing the gate are revoked.
+- Added `scripts/review-gate-test.mjs` with accept/rebuttal/reject/re-review simulations.
+
+## 0.66.0 — 2026-12-01
+
+- Added `academic-review-writing` as the writer’s primary review-architecture skill: one core question, explanatory taxonomy, historical evolution, critical comparison, evidence chain, research agenda, figures/tables, and five-pass QA.
+- The skill is also loaded into Writer-Viewer so structural/argumentative quality is reviewed against the same standard.
+- Managed overlap: `academic-review-writing` is primary; zLanqing writing remains the Chinese sentence-level drafting skill; synthesis/latex/humanizer remain scoped supplements.
+
+## 0.65.0 — 2026-12-01
+
+- Writer now must produce a substantive abstract thesis, not only “cannot determine / evidence insufficient”; when direct evidence is missing, it must state what the history does support (construct, corpus, measurement tradition, dominant path, or mechanism).
+- Planner requires a substantive thesis plus a research lineage, and the writer must organize around that lineage.
+- Reviewer `review` dimension and QA check whether the abstract states a real viewpoint.
+- `academic-polish` flags abstracts that only report evidence gaps.
+
+## 0.64.0 — 2026-12-01
+
+- Revoked **all** old accepted reports that fail the new 7.5/7.5 gate, not only the latest report per task.
+- Report acceptance now requires overall ≥ 7.5 and every dimension ≥ 7.5; a rebuttal round with 7.3/7.1/6.3 cannot be marked accept.
+- Task state returns to `needs_human` with the exact failing score when an old acceptance is revoked.
+
+## 0.63.0 — 2026-12-01
+
+- Raised the acceptance floor: `overall ≥ 7.5` and **every** dimension ≥ 7.5; no editorial bypass below that.
+- Reviewer decisions and editorial reconciliation now use the same 7.5/7.5 threshold.
+- Existing `accept` reports below 7.5 are revoked on startup and returned to `rebuttal`/`needs_human`.
+- Reports at 7.2–7.3 will no longer be accepted just because the format QA passes.
+
+## 0.62.0 — 2026-11-30
+
+- Report generation now performs an online source refresh when a project has fewer than 30 analyzed sources (or a stale small corpus): it queries the configured open providers, analyzes new records, and waits for the job before writing.
+- Writer prompt now distinguishes “not verifiable in the provided/online evidence set” from “no evidence exists in the field”; corpus boundaries are no longer written as field-level absences.
+- `academic-polish` and writer QA warn against corpus-boundary conclusions.
+
+## 0.61.0 — 2026-11-30
+
+- Added startup **revocation** of previously accepted reports that now fail topic QA or format QA, so old “材料能回答……” introductions cannot remain accepted.
+- Writer QA blocks answer-sheet signposting ("答案是：", "会推翻本答案") and corpus meta-commentary at the start of the introduction.
+- Writer plan now includes a research lineage (earliest framing → key advances → current technical paths) and requires progressive, non-signposting prose.
+
+## 0.60.0 — 2026-11-30
+
+- Startup reconciliation now revokes previously granted `accept` when the latest report fails QA or its project falls below the evidence-sufficiency threshold.
+- Off-topic corpus openings (“材料能回答……”) and answer-sheet phrasing (“答案是：/会推翻本答案”) are blocking QA errors.
+- Writer got an explicit research-lineage plan (earliest framing → key advances → current technical paths) and a plain, non-signposting prose rule.
+
+## 0.59.0 — 2026-11-30
+
+- Writer now anchors abstract/introduction in the project topic, not the source corpus; meta openings like “材料能回答的问题比……窄得多” are forbidden.
+- Added QA blocking for an introduction that starts with “材料/语料/数据能回答……”.
+- Writer-Viewer’s `writing` dimension checks topic anchoring; `academic-polish` skill flags corpus meta-commentary.
+- Evidence limitations remain in Methods/Limitations/Conclusion, not the introduction.
+
+## 0.58.0 — 2026-11-30
+
+- Added a hard evidence gate: reports are not composed below 12 analyzed sources, 24 cards, 6 experiment cards, and 12 evidence rows.
+- When the gate fails, the report run is marked `blocked`, the exact shortfall is shown in the Reports view, and discovery/analysis is started automatically to fetch more sources.
+- Added a **补充后重新检查** action; `sci_report compose` is also blocked below the threshold.
+- Selftests bypass the gate through an explicit test-only environment flag.
+
+## 0.57.0 — 2026-11-30
+
+- Added an evidence-sufficiency gate before report writing: at least 12 analyzed sources, 24 knowledge cards, 6 experiment cards, and 12 evidence rows.
+- If the gate fails, no report is written; the task is marked `blocked` with exact counts, and a background discovery run is started automatically to fetch/analyze more sources.
+- The Reports view shows the shortfall and a **补充后重新检查** button; `compose` also refuses to produce a report below the gate.
+- Existing reports remain; only new composition is gated.
+
+## 0.56.0 — 2026-11-30
+
+- Added `academic-polish` skill (adapted from public paper-polish projects) to the writer and writer-reviewer stacks.
+- Writer now avoids procedural openings such as “可核查证据目前不支持……能支持的只有两点”, list-like argument, nominalization stacks, and template connectives; it must lead with the answer and concrete evidence.
+- Writer-Viewer’s `writing` dimension now explicitly checks natural academic prose, claim-first paragraphs, and these template artifacts.
+
+## 0.55.0 — 2026-11-30
+
+- Startup now reconciles the latest saved report per project: repairs labels/captions, runs QA, and applies editorial acceptance when QA is clean, no reject votes, overall ≥ 7, and every dimension ≥ 6.
+- Existing 16-round reports that already meet the editorial gate are upgraded to `accept` on restart; no new 16-round run is required.
+- Reviewer strict 8/7 remains visible as the top-conference score, while `editorialAccept` records the publication-readiness decision.
+
+## 0.54.0 — 2026-11-30
+
+- `report.repair` now also applies the editorial acceptance gate: if the repaired report has clean QA, no reject votes, overall ≥ 7, and every dimension ≥ 6, it is marked accepted and the task report run is closed as done.
+- The strict reviewer 8/7 threshold remains for reviewers; editorial acceptance is recorded explicitly (`editorialAccept`).
+- Existing 16-round reports can be repaired in place to receive the editorial decision without another full loop.
+
+## 0.53.0 — 2026-11-30
+
+- Added **editorial acceptance** for the stated goal (clear, defect-free known-interest review): when format QA passes, no reviewer votes reject, overall ≥ 7, and every dimension ≥ 6, the report is accepted even if the strict top-conference 8/7 threshold is not met.
+- Reviewer scores remain unchanged; the editorial gate is recorded as `editorialAccept` and reviewers’ remaining comments are preserved as non-blocking notes.
+- QA still blocks any report with duplicate labels, empty/uncited figures, table shape errors, or raw LaTeX.
+
+## 0.52.0 — 2026-11-30
+
+- PDF cache now keyed by a hash of the rendered LaTeX; old cached PDFs with the broken timeline are recompiled automatically.
+- `report.repair` invalidates the PDF hash so the repaired report gets a fresh PDF.
+- Timeline remains the new `longtable` layout in the appendix.
+
+## 0.51.0 — 2026-11-30
+
+- Replaced the absolute-coordinate TikZ timeline with a `longtable` timeline (year column + content), eliminating overlapping nodes and stray line artifacts.
+- Appendix timeline now uses `\appendix` + `\section{Timeline of the Field}` and is safer to compile in the single-column article class.
+- Timeline branches render as nested itemize blocks inside the table cells.
+
+## 0.50.0 — 2026-11-27
+
+- Fixed stale in-memory report locks: a failed/cancelled report run no longer leaves the project permanently stuck on “这个任务正在生成/评审报告”.
+- Startup recovery and report-run state now distinguish running from interrupted/failed/cancelled.
+- Report QA and `report.repair` remain available for cleaning old drafts.
+
+## 0.49.0 — 2026-11-27
+
+- Fixed repair QA ordering: cross-reference remapping could reintroduce `表表1/图图1`; sections are cleaned again after reference remapping.
+- `report.repair` now regenerates markdown and QA, so an existing report can be repaired in place from the UI without a new 16-round run.
+- Report QA blocks duplicate labels, uncited/empty figures, table shape errors, raw LaTeX in prose, and invalid cross-references.
+
+## 0.48.0 — 2026-11-27
+
+- Added deterministic report QA: duplicate cross-references, empty figures, uncited figures/tables, table shape errors, raw LaTeX in prose, and heading issues now block accept.
+- Added `report.repair` and a **修复格式** button to repair existing reports without regenerating: strip repeated labels, renumber figures/tables, remap in-text refs, rebuild LaTeX/markdown and attach QA.
+- Writer drafts are repaired and QA-checked before reviewers; QA errors are fed into the revision loop and cannot be accepted.
+- New figure/table cross-references use `\ref`/`\label`; old reports can be repaired in place.
+
 ## 0.47.0 — 2026-11-27
 
 - Fixed repeated cross-reference artifacts (`图图1`, `表表1`, `Table 表1`) in generated prose.
