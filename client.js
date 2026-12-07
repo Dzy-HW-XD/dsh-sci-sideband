@@ -1707,6 +1707,14 @@ window.__ModuleLoader__.load({
         });
       }, [call, run, task, t]);
 
+      const refreshModel = useCallback(async () => {
+        try {
+          setLlmStatus(await call('llm.status'));
+        } catch (failure) {
+          setLlmStatus({ available: false, reason: messageOf(failure) });
+        }
+      }, [call]);
+
       if (loading && !snap) {
         return h(
           'div',
@@ -1733,13 +1741,6 @@ window.__ModuleLoader__.load({
       }
 
       const modelInfo = llmStatus || snap.llm || null;
-      const refreshModel = useCallback(async () => {
-        try {
-          setLlmStatus(await call('llm.status'));
-        } catch (failure) {
-          setLlmStatus({ available: false, reason: messageOf(failure) });
-        }
-      }, [call]);
       const tabs = [
         ['overview', 'tabs.overview', null],
         ['sources', 'tabs.sources', task ? task.counts.sources : 0],

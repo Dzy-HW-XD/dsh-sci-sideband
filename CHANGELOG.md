@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.79.1 — 2026-12-07
+
+- Fixed `Minified React error #310` on the research-sideband mount. `refreshModel` now executes in the same hook position on initial loading, request failure and successful renders, instead of after the early returns.
+- This is a client lifecycle fix only; research data and workflow rules are unchanged.
+
 ## 0.79.0 — 2026-12-07
 
 Engineering audit by three independent reviewers, with fixes and regression coverage.
