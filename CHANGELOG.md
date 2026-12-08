@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.80.0 — 2026-12-08
+
+- Introduced one-click Research Jobs: domain + research questions enter a complete automatic discover → analyze → writer → independent review → quality-audit loop.
+- Retained the original writer/reviewer prompts, three-role independent review and revision handling; do not replace them with a makeshift single-agent review.
+- Kept existing projects and report viewer while removing the experiment/knowledge tab navigation.
+- Added durable research planning, question coverage hints, reading-level labels, quality gates, idempotent job lookup, abort/err termination and resumable artifact state.
+- Added actual Markdown, LaTeX/PDF, DOCX, BibTeX, paper registry, classification, claim-evidence and three-reviewer/meta reports, saved under `research_jobs/<id>`.
+- Fixed real-host tool JSON transport by normalizing `undefined` values at the common boundary; clarified Crossref retrieval/read states so metadata records are not mislabeled as full-text reads.
+- Reduced needless repeated provider capability lookups, bounded their wait and recorded only compact operational progress during review stages. No forced full-data deletion or template overwrite.
+- Automated artifact export after all substantive quality conditions pass; incomplete papers, incomplete coverage, insufficient evidence and unavailable reviewers remain `needs_human` rather than false completion.
+
 ## 0.79.1 — 2026-12-07
 
 - Fixed `Minified React error #310` on the research-sideband mount. `refreshModel` now executes in the same hook position on initial loading, request failure and successful renders, instead of after the early returns.

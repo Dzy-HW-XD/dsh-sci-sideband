@@ -821,6 +821,107 @@ window.__ModuleLoader__.load({
       };
     }
 
+    function ResearchWorkbench({ task, snap, onResearch, call, run, t }) {
+      const [domain, setDomain] = useState(task?.field || task?.title || '');
+      const [questions, setQuestions] = useState(task?.objective || '');
+      const [busy, setBusy] = useState('');
+      const [error, setError] = useState('');
+      const [selectedReport, setSelectedReport] = useState(null);
+      const [exportState, setExportState] = useState(null);
+      const job = task?.researchJob || null;
+      const selectedReports = (snap.reports || []).filter((row) => row.taskId === task?.id);
+      const exportArtifacts = async (report) => {
+        setExportState(report.id);
+        try {
+          const result = await call('research.export', { taskId: task.id, reportId: report.id });
+          setExportState({ ...result, key: `${report.id}:ok` });
+        } catch (failure) {
+          setExportState({ key: `${report.id}:error`, error: messageOf(failure) });
+        }
+      };
+      const create = async () => {
+        if (!domain.trim() || questions.trim().length < 8 || busy) return;
+        setBusy('start');
+        setError('');
+        try {
+          await onResearch(domain.trim(), questions.trim());
+        } catch (failure) {
+          setError(messageOf(failure));
+        } finally {
+          setBusy('');
+        }
+      };
+
+      return h(
+        'div',
+        { className: 'rw-section' },
+        h(
+          'div',
+          { className: 'rw-card' },
+          h('div', { className: 'rw-pagehead' }, h('h2', null, '自动制作学术综述'), h('p', null, '输入研究范围与问题，检索、分析、写作、独立评审和修订自动完成。')),
+          h(Field, { label: '研究大领域（Research Domain）' }, h('input', { className: 'rw-input', value: domain, onChange: (event) => setDomain(event.target.value), placeholder: '例如：GPU Architecture and Numerical Computing' })),
+          h(Field, { label: '具体研究问题（Research Questions）', hint: '可以逐行列出' }, h('textarea', { className: 'rw-textarea', value: questions, rows: 7, onChange: (event) => setQuestions(event.target.value), placeholder: '1. GPU Tensor Core 的累加机制与误差来源？\n2. 不同 MMA 指令和精度如何影响模型？' })),
+          h(
+            'div',
+            { className: 'rw-row', style: { marginTop: 12 } },
+            h(Btn, { variant: 'primary', disabled: busy || !domain.trim() || questions.trim().length < 8, onClick: create }, h(Icon, { name: 'doc', size: 14 }), busy ? '启动中…' : '制作综述'),
+            h('span', { className: 'rw-sub' }, '无需选择检索源、关键词、Reviewer 或论文数量。'),
+          ),
+          error ? h('div', { className: 'rw-error', style: { marginTop: 10 } }, error) : null,
+          !job ? h('p', { className: 'rw-sub', style: { marginTop: 10 } }, '一个点击自动创建 Research Job，显示只读研究进度。') : null,
+        ),
+        job
+          ? h(
+              'div',
+              { className: 'rw-card', role: 'status' },
+              h('div', { className: 'rw-card__title' }, `Research Job · ${job.id}`),
+              h(
+                'div',
+                { className: 'rw-row' },
+                h(Chip, { tone: job.status === 'done' ? 'ok' : job.status === 'failed' ? 'err' : 'brand' }, job.status === 'running' ? h(Spinner) : null, job.stage || job.status),
+                h('span', { className: 'rw-sub' }, job.status),
+              ),
+              h('p', { className: 'rw-sub' }, `发现 ${job.progress?.discovered || 0} 篇 · 已分析 ${job.progress?.analyzed || 0} 篇 · 证据 ${job.progress?.capturedEvidenceRows || 0} 条 · 技术分类 ${job.progress?.classifications || 0} 组`),
+              (job.plan?.questions || []).map((rq) => h('div', { key: rq.id, className: 'rw-item rw-card--tight', style: { marginTop: 8 } }, h('strong', null, rq.id), h('span', { className: 'rw-sub' }, rq.statement, ` · ${rq.supportingSourceIds?.length || 0} 篇已分析支持`))),
+              job.progress?.decision ? h('p', { className: 'rw-sub' }, `质量审计：${job.progress.decision}${job.progress.message ? ` · ${job.progress.message}` : ''}`) : null,
+              (job.blockers || []).length ? h('div', { className: 'rw-error' }, h('span', null, `阻断项：${job.blockers.join('；')}`)) : null,
+              (job.artifacts?.directory || exportState?.directory)
+                ? h(
+                    'div',
+                    { className: 'rw-notice' },
+                    h('strong', null, job.artifacts ? '综述与配套材料已自动保存' : '研究包已导出'),
+                    h('p', null, `目录：${job.artifacts?.directory || exportState.directory}`),
+                    h('p', null, `Markdown / LaTeX / PDF${(job.artifacts?.docx || exportState.docx) ? ' / DOCX' : ''} · BibTeX · Claim-Evidence · 三审与 Meta Review · 质量审计`),
+                    (job.artifacts?.docxError || exportState.docxError) ? h('p', null, `DOCX 生成失败：${job.artifacts?.docxError || exportState.docxError}`) : null,
+                  )
+                : exportState?.error ? h('div', { className: 'rw-error' }, exportState.error) : null,
+            )
+          : null,
+        h(
+          'div',
+          { className: 'rw-card' },
+          h('div', { className: 'rw-card__title' }, '综述产物'),
+          selectedReports.length
+            ? h('div', { className: 'rw-reportlist' }, selectedReports.map((report) => h(
+                'div',
+                { key: report.id, className: 'rw-reportentry' },
+                h('div', { className: 'rw-reportrow', role: 'button', tabIndex: 0, onClick: () => setSelectedReport(selectedReport?.id === report.id ? null : report), onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedReport(report); } } },
+                  h('div', { className: 'rw-item__title' }, report.title),
+                  h('div', { className: 'rw-row' },
+                    h(Chip, { tone: report.mode === 'model' ? 'brand' : 'err' }, report.mode === 'model' ? t('reports.mode.model') : t('reports.mode.fallback')),
+                    h('span', { className: 'rw-item__meta' }, `${report.sourceCount || 0} 篇已分析 · ${(report.generationHistory || report.historySummary?.rounds || []).length || report.historySummary?.rounds || 0} 轮评审${report.reviewPanel?.finalDecision ? ` · ${report.reviewPanel.finalDecision}` : ''}`),
+                  ),
+                ),
+                h('div', { className: 'rw-row', style: { marginTop: 8 } },
+                  h(Btn, { size: 'small', onClick: () => exportArtifacts(report), disabled: exportState === report.id }, exportState === report.id ? h(Spinner) : h(Icon, { name: 'download', size: 14 }), exportState === report.id ? '正在导出研究包…' : '导出研究包（DOCX / PDF / BibTeX）'),
+                ),
+                selectedReport?.id === report.id ? h(ReportView, { task, reportId: report.id, call, run, t }) : null,
+              )))
+            : h('div', { className: 'rw-sub' }, job?.status === 'running' ? '正在进行检索、分析、写作和三审；完成后这里会出现文章。' : '还没有综述产物。'),
+        ),
+      );
+    }
+
     /* ---------------------------------------------------------------- style */
 
     const CSS = `
@@ -1612,7 +1713,8 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const pipelineRunning = task && task.pipeline && task.pipeline.status === 'running';
         const reportRunning = task && task.reportRun && task.reportRun.status === 'running';
-        if ((!job || job.status !== 'running') && !pipelineRunning && !reportRunning) return undefined;
+        const researchRunning = task && task.researchJob && task.researchJob.status === 'running';
+        if ((!job || job.status !== 'running') && !pipelineRunning && !reportRunning && !researchRunning) return undefined;
         const timer = setInterval(() => {
           refresh()
             .then(() => {
@@ -1627,7 +1729,7 @@ window.__ModuleLoader__.load({
             });
         }, 2200);
         return () => clearInterval(timer);
-      }, [job && job.status, job && job.done, task && task.pipeline && task.pipeline.stage, task && task.pipeline && task.pipeline.status, task && task.reportRun && task.reportRun.stage, task && task.reportRun && task.reportRun.status, refresh]);
+      }, [job && job.status, job && job.done, task && task.pipeline && task.pipeline.stage, task && task.pipeline && task.pipeline.status, task && task.reportRun && task.reportRun.stage, task && task.reportRun && task.reportRun.status, task && task.researchJob && task.researchJob.stage, task && task.researchJob && task.researchJob.status, refresh]);
 
       const attempt = useCallback(
         async (label, operation) => {
@@ -1707,6 +1809,12 @@ window.__ModuleLoader__.load({
         });
       }, [call, run, task, t]);
 
+      const onResearch = useCallback(async (domain, researchQuestions) => {
+        const result = await attempt('正在创建自动综述任务', () => call('research.start', { domain, researchQuestions }));
+        if (result?.task?.id) setTaskId(result.task.id);
+        setTab('overview');
+      }, [attempt, call, setTaskId]);
+
       const refreshModel = useCallback(async () => {
         try {
           setLlmStatus(await call('llm.status'));
@@ -1744,8 +1852,6 @@ window.__ModuleLoader__.load({
       const tabs = [
         ['overview', 'tabs.overview', null],
         ['sources', 'tabs.sources', task ? task.counts.sources : 0],
-        ['experiments', 'tabs.experiments', task ? task.counts.suggestions : 0],
-        ['knowledge', 'tabs.knowledge', task ? task.counts.cards : 0],
         ['reports', 'tabs.reports', task ? task.counts.reports : 0],
       ];
       const activeTab = tab === 'settings' ? 'settings' : tabs.some(([id]) => id === tab) ? tab : 'overview';
@@ -1797,7 +1903,8 @@ window.__ModuleLoader__.load({
               h(Icon, { name: 'refresh', size: 14 }),
               t('panel.refresh'),
             ),
-            h(Btn, { variant: 'primary', size: 'small', onClick: () => setDialog({ type: 'create' }) }, h(Icon, { name: 'plus', size: 14 }), t('panel.newTask')),
+            // Project creation happens through the workbench inputs, not a
+            // second button that would bypass the automatic research workflow.
           ),
         ),
         busy
@@ -1821,7 +1928,7 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'rw-rail__head' },
-              h('span', null, t('rail.tasks')),
+              h('span', null, '科研项目'),
               h('button', { type: 'button', className: 'rw-iconbtn', title: t('rail.new'), 'aria-label': t('rail.new'), onClick: () => setDialog({ type: 'create' }) }, h(Icon, { name: 'plus', size: 15 })),
             ),
             h(
@@ -1942,23 +2049,18 @@ window.__ModuleLoader__.load({
                     'div',
                     { key: 'content', className: 'rw-content', id: `rw-panel-${activeTab}`, role: 'tabpanel', 'aria-labelledby': `rw-tab-${activeTab}` },
                     activeTab === 'overview'
-                      ? h(Overview, {
+                      ? h(ResearchWorkbench, {
                           key: task.id,
                           task,
                           snap,
-                          job,
+                          onResearch,
+                          call,
+                          run,
                           t,
-                          onTab: setTab,
-                          onResume: () => run(t('job.resuming'), () => call('explore.resume', { taskId: task.id })),
-                          onNewTask: () => setDialog({ type: 'create' }),
                         })
                       : activeTab === 'sources'
                         ? h(SourcesView, { key: task.id, task, snap, job, call, run, attempt, t })
-                        : activeTab === 'experiments'
-                          ? h(ExperimentsView, { key: task.id, task, snap, call, run, t })
-                          : activeTab === 'knowledge'
-                            ? h(KnowledgeView, { key: task.id, task, snap, t })
-                            : h(ReportsView, { key: task.id, task, snap, call, run, t }),
+                        : h(ReportsView, { key: task.id, task, snap, call, run, t }),
                   ),
                 ]
               : h(
@@ -1968,7 +2070,8 @@ window.__ModuleLoader__.load({
                     Empty,
                     {
                       title: t('panel.noTask'),
-                      action: h(Btn, { variant: 'primary', onClick: () => setDialog({ type: 'create' }) }, t('panel.newTask')),
+                      action: h(ResearchWorkbench, { task: null, snap, onResearch, call, run, t }),
+                      hint: '',
                     },
                   ),
                 ),
