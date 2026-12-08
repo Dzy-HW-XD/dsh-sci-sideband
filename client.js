@@ -882,6 +882,7 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'rw-sub' }, job.status),
               ),
               h('p', { className: 'rw-sub' }, `发现 ${job.progress?.discovered || 0} 篇 · 已分析 ${job.progress?.analyzed || 0} 篇 · 证据 ${job.progress?.capturedEvidenceRows || 0} 条 · 技术分类 ${job.progress?.classifications || 0} 组`),
+              h('p', { className: 'rw-sub' }, `已阅读正文 ${job.progress?.reading?.fullText || 0} 篇 · 仅摘要 ${job.progress?.reading?.abstract || 0} 篇 · 仅元数据 ${job.progress?.reading?.metadata || 0} 篇`),
               (job.plan?.questions || []).map((rq) => h('div', { key: rq.id, className: 'rw-item rw-card--tight', style: { marginTop: 8 } }, h('strong', null, rq.id), h('span', { className: 'rw-sub' }, rq.statement, ` · ${rq.supportingSourceIds?.length || 0} 篇已分析支持`))),
               job.progress?.decision ? h('p', { className: 'rw-sub' }, `质量审计：${job.progress.decision}${job.progress.message ? ` · ${job.progress.message}` : ''}`) : null,
               (job.blockers || []).length ? h('div', { className: 'rw-error' }, h('span', null, `阻断项：${job.blockers.join('；')}`)) : null,
@@ -1671,7 +1672,7 @@ window.__ModuleLoader__.load({
 
       const refresh = useCallback(async () => {
         const [next, model] = await Promise.all([
-          call('state.get'),
+          call('state.get', { overview: tab === 'overview' }),
           call('llm.status').catch((failure) => ({ available: false, reason: messageOf(failure) })),
         ]);
         setSnap(next);
@@ -1681,7 +1682,7 @@ window.__ModuleLoader__.load({
           return next.tasks[0] ? next.tasks[0].id : null;
         });
         return next;
-      }, [call]);
+      }, [call, tab]);
 
       const load = useCallback(async () => {
         // Retain the current project/form while refreshing. A reload is a data

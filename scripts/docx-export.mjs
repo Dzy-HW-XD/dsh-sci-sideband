@@ -4,12 +4,13 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 function runPython(python, scriptPath, signal) {
+  let child = null;
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
-      try { child.kill(); } catch { /* best effort */ }
+      try { child?.kill(); } catch { /* best effort */ }
       reject(new Error('DOCX export timed out'));
     }, 60000);
-    const child = spawn(python, [scriptPath], {
+    child = spawn(python, [scriptPath], {
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
       signal,
@@ -20,6 +21,7 @@ function runPython(python, scriptPath, signal) {
     child.stderr.on('data', (chunk) => { stderr += chunk; });
     child.once('error', (error) => {
       clearTimeout(timer);
+      child = null;
       reject(error);
     });
     child.once('close', (code) => {
@@ -31,14 +33,17 @@ function runPython(python, scriptPath, signal) {
 }
 
 export async function createReviewDocx({ report, outputPath, python = '', signal }) {
-  const interpreter = python || process.env.DSH_SCI_SIDEBAND_PYTHON || 'python';
+  const home = process.env.DSH_HOME || path.join(os.homedir(), '.dsh');
+  const bundledPython = path.join(home, 'dsh-runtimes', 'dsh-primary-runtime', 'dependencies', 'python', 'python.exe');
+  const interpreter = python || process.env.DSH_SCI_SIDEBAND_PYTHON || await fs.access(bundledPython).then(() => bundledPython).catch(() => 'python');
   const script = `import json\nfrom docx import Document\nfrom docx.shared import Pt\nfrom docx.enum.text import WD_ALIGN_PARAGRAPH\nfrom docx.oxml import OxmlElement\nfrom docx.oxml.ns import qn\nsource=json.loads(${JSON.stringify(JSON.stringify({
     title: report.title || 'Research Review',
     abstract: report.abstract || '',
     sections: report.sections || [],
     references: report.references || [],
     meta: 'Sci Sideband generated manuscript; review article and evidence should be fact-checked against original sources.',
-  }))})\ndoc=Document()\ndoc.core_properties.title=source['title']\ndoc.core_properties.author='DSH Sci Sideband'\ndoc.add_heading(source['title'],0)\ndoc.add_paragraph(source['meta'])\ndoc.add_heading('摘要',level=1)\ndoc.add_paragraph(source['abstract'])\nfor section in source['sections']:\n    doc.add_heading(section.get('heading','Section'),level=1)\n    for text in section.get('paragraphs',[]):\n        doc.add_paragraph(text)\ndoc.add_heading('参考文献',level=1)\nfor ref in source['references']:\n    doc.add_paragraph(str(ref.get('label',''))+' '+str(ref.get('text','')))\ndoc.save(${JSON.stringify(outputPath)})`;
+  }))})\ndoc=Document()\ndoc.core_properties.title=source['title']
+for style_name in ('Normal', 'Title', 'Heading 1', 'Heading 2'):\n    style=doc.styles[style_name]\n    style.font.name='Microsoft YaHei'\n    style.element.get_or_add_rPr().get_or_add_rFonts().set(qn('w:eastAsia'), 'Microsoft YaHei')\ndoc.core_properties.author='DSH Sci Sideband'\ndoc.add_heading(source['title'],0)\ndoc.add_paragraph(source['meta'])\ndoc.add_heading('摘要',level=1)\ndoc.add_paragraph(source['abstract'])\nfor section in source['sections']:\n    doc.add_heading(section.get('heading','Section'),level=1)\n    for text in section.get('paragraphs',[]):\n        doc.add_paragraph(text)\ndoc.add_heading('参考文献',level=1)\nfor ref in source['references']:\n    doc.add_paragraph(str(ref.get('label',''))+' '+str(ref.get('text','')))\ndoc.save(${JSON.stringify(outputPath)})`;
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sci-docx-'));
   const scriptPath = path.join(dir, 'make_docx.py');
   try {

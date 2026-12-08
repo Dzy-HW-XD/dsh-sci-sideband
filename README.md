@@ -100,7 +100,7 @@ https://raw.githubusercontent.com/Dzy-HW-XD/dsh-sci-sideband/main/market/index.j
 
 ## 数据与隐私
 
-- 数据文件：`$DSH_HOME/sci-sideband/data.json`（默认 `~/.dsh/sci-sideband`；可用 `DSH_SCI_SIDEBAND_DATA` 或插件 `config.dataDir` 覆盖）。
+- 数据文件：`$DSH_HOME/sci-sideband/data.json`（默认 `~/.dsh/sci-sideband`；可用 `DSH_SCI_SIDEBAND_DATA` 或插件 `config.dataDir` 覆盖）。`task-state/` 仅保存每个任务的最新运行快照，以加速进度写入；原始论文、证据与综述历史仍完整保存在主文件，快照会在全量提交时合并并在重启时恢复。
 - 自动知识库：`$DSH_HOME/sci-sideband/wiki/`，每条内容一个 Markdown 文件，另有 `index.jsonl`。
 - 科研内容的 URL 通过宿主 `web` 服务抓取；正文、研究兴趣与已有成果会发送给「设置 → 模型」中配置的对话提供方。图片资源通过受限二进制下载器缓存，最大 12 MiB，禁止重定向与非图片内容。
 - 插件被禁用后不再加载，已保存数据保留；删除插件不会自动删除数据目录。
@@ -129,7 +129,9 @@ market/index.json       插件市场索引（format 1）
 - 模型分析/建议质量取决于所选模型；规则/模板兜底只适合作为初筛，引用与实验设计前必须人工核对。
 - 综述中的引用只来自边带已登记的内容；模型仍可能误用编号，生成后请核对参考文献。
 - 综述采用「Writer → 自审 → 三审 → 修改」的异步闭环，最多 16 轮；停滞会提前停止。停止按钮会同时中止模型调用并保留 `cancelled` 状态，不会伪装为评审失败。实验建议单次模型阶段超时约 5 分钟，来源分析逐项处理，耗时与论文数量及模型速度有关；后台探索暂无「停止」按钮，关闭面板不会中断。
-- 单文件 JSON 存储，内容很多时没有分页/压缩。
+- 单文件 JSON 存储（另配任务进度增量快照，不删除或替代主数据）；概览只按需传输摘要，完整文献与评审历史按需通过原始查询读取。大型报告保存仍是全量原子写，不支持数据库式并发。
+- 文档读取级别分别记录元数据、仅摘要、正文获取/解析、基于正文的模型分析；只有摘要的模型分析不会标成全文已读。
+- 宿主 `web.fetch` 只支持 HTML/Text。仅有 PDF 而没有可读取 HTML 的来源，不会伪装成已完成全文；可在对应项目补充原文以便继续分析。
 - 实验建议不是实验结果，不构成伦理、安全或统计功效方面的保证。
 
 ## 开发
@@ -144,6 +146,12 @@ node scripts/reviewer-failure-test.mjs
 node scripts/review-loop-limit-test.mjs
 node scripts/reasoning-effort-test.mjs
 node scripts/settings-test.mjs
+node scripts/pipeline-scope-test.mjs
+node scripts/task-state-store-test.mjs
+node scripts/read-status-test.mjs
+node scripts/research-backtracking-test.mjs
+node scripts/research-cancel-test.mjs
+node scripts/capability-timeout-test.mjs
 ```
 
 自测使用隔离临时目录与模拟的 `web` / `llm` / Host registry，覆盖：项目、默认源发现与去重、后台分析、摘要回退、自动证据、运行中新增内容续跑、「仅保存」内容不被误分析、显式单条分析、证据编辑、模型综述、无模型兜底、三审门槛、指标完整性、取消、PDF 编译/缓存、全局模型设置与级联删除。

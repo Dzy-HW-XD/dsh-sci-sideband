@@ -30,8 +30,9 @@ const sourceAbstract = {
 };
 const sourceAnalysis = { id: 'source-b', title: 'MMA kernels', analysis: { problem: 'numerical errors' }, content: 'x'.repeat(600), abstract: 'detail' };
 const result = gateSnapshot({ plan, sources: [sourceAbstract, sourceAnalysis], extractions: [], readiness: { ok: false } });
-assert.equal(result.fullTextAnalysis.criticalAnalysisCompleted, 1);
-assert.equal(result.fullTextAnalysis.abstractOnly, 1);
+assert.equal(result.fullTextAnalysis.fullTextParsed, 0);
+assert.equal(result.fullTextAnalysis.criticalAnalysisCompleted, 0);
+assert.equal(result.fullTextAnalysis.abstractOnly, 2);
 assert.equal(result.literatureCoverage.pass, false);
 assert.equal(result.evidenceIntegrity.pass, false);
 assert.equal(result.finalPublicationAudit.pass, false);

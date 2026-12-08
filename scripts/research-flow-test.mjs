@@ -68,7 +68,6 @@ function ctx() {
           body: {
             kind: 'text',
             content: JSON.stringify({ message: { items: Array.from({ length: 12 }, (_, index) => ({ title: [`Tensor Core accumulation study ${index + 1}`], abstract: 'Tensor Core accumulation controlled experiments describe GPU numeric error and cumulative arithmetic differences in hardware operation and LLM training.', DOI: `10.9999/mock-${index}`, 'is-referenced-by-count': 30, type: 'journal-article', link: [{ URL: 'https://example.org/tensor-core', 'content-type': 'text/html' }] })) } }),
-            content: JSON.stringify({ message: { items: Array.from({ length: 12 }, (_, index) => ({ title: [`Tensor Core accumulation study ${index + 1}`], abstract: 'Tensor Core accumulation controlled experiments describe GPU numeric error and cumulative arithmetic differences in hardware operation and LLM training.', DOI: `10.9999/mock-${index}`, 'is-referenced-by-count': 30, type: 'journal-article', link: [{ URL: 'https://example.org/tensor-core', 'content-type': 'text/html' }] })) } }),
           },
         };
         if (url.includes('openalex')) return {
@@ -78,7 +77,7 @@ function ctx() {
             content: JSON.stringify({ results: [{ title: 'Tensor Core accumulation', doi: 'https://doi.org/10.9999/mock-one', publication_year: 2024, id: 'https://openalex.org/mock-one', abstract_inverted_index: { Tensor: [0], Core: [1], accumulation: [2], limits: [3] }, open_access: { is_oa: true }, best_oa_location: { landing_page_url: 'https://example.org/tensor-core' } }] }),
           },
         };
-        if (url.includes('example.org/tensor-core')) return { statusCode: 200, body: { kind: 'text', content: '<html><body><h1>Tensor Core accumulation experiments</h1><p>' + 'A measured numeric method experiment describes conditions and limits. '.repeat(30) + '</p></body></html>' } };
+        if (url.includes('example.org/tensor-core')) return { statusCode: 200, body: { kind: 'text', content: '<html><body><h1>Tensor Core accumulation experiments</h1><p>' + 'A measured numeric method experiment describes conditions and limits. '.repeat(100) + '</p></body></html>' } };
         if (url.includes('export.arxiv')) return { statusCode: 200, body: { kind: 'text', content: '<feed />' } };
         if (url.includes('doaj')) return { statusCode: 200, body: { kind: 'text', content: JSON.stringify({ results: [] }) } };
         if (url.includes('semanticscholar')) return { statusCode: 200, body: { kind: 'text', content: JSON.stringify({ data: [] }) } };
@@ -100,7 +99,7 @@ const duplicate = (await Promise.all([
 assert.equal(duplicate.job.id, started.job.id);
 
 let current;
-for (let i = 0; i < 300; i += 1) {
+for (let i = 0; i < 1200; i += 1) {
   current = await lab.run('research.get', { taskId: started.task.id });
   if (current.status === 'failed' || current.status === 'needs_human') {
     throw new Error(`Research job stopped during test: ${current.stage}: ${(current.blockers || []).join('; ')}`);
@@ -131,7 +130,8 @@ const bib = await fs.readFile(exported.bibliography || '', 'utf8');
 assert.ok(bib.includes('@'));
 const registry = JSON.parse(await fs.readFile(exported.metadata, 'utf8'));
 assert.equal(registry.length, 13);
-assert.equal(registry.every((row) => row.readingStatus === 'critical_analysis_completed'), true);
+assert.equal(registry.filter((row) => row.readingStatus === 'critical_analysis_completed').length, 12);
+assert.equal(registry.filter((row) => row.readingStatus === 'abstract_only').length, 1);
 const claimJson = JSON.parse(await fs.readFile(exported.claims, 'utf8'));
 assert.equal(claimJson.length, 26);
 assert.ok(claimJson.every((claim) => claim.source.paperId));

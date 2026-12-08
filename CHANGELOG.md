@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.80.1 — 2026-12-08
+
+- Fixed the actual `pipeline.ingest` `evidenceReview` scope error and covered its model-unavailable stop state.
+- Reduced the explicit overview response from about 18.5 MB to about 65 KB on a copy of the real 40.7 MB store. Detailed legacy full-state/report calls are unchanged, and all review rounds are retained.
+- Persist task-progress updates using task-level snapshots with restart recovery and subsequent full-commit merging, instead of repeatedly rewriting all raw papers and report histories for small status changes.
+- Mark reading levels from real content retrieval and analysis: abstract analysis is not silently called full-text critical analysis.
+- Reported source findings are explicitly labeled as literature-derived rather than locally observed experiments.
+- Linked cancellation through the Report Abort mechanism and reader workers; verified no cancellation changes into a completion or fallback manuscript.
+- Added bounded citation backtracking and resuming the same Research Job with retained source bodies/and correct job idempotency.
+- Fixed content export to respect an explicitly selected reportId, preserved legacy citation text in BibTeX, verified real DOCX title/body/reference structure using python-docx, and made capability timeout handling independent of provider AbortSignal support.
+- Clarified that Host `web.fetch` supplies HTML/Text rather than generic PDF bytes; unread sources remain explicitly marked as such.
+
 ## 0.80.0 — 2026-12-08
 
 - Introduced one-click Research Jobs: domain + research questions enter a complete automatic discover → analyze → writer → independent review → quality-audit loop.
